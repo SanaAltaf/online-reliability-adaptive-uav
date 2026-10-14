@@ -27,6 +27,27 @@ Autonomous UAVs increasingly rely on multiple perception sources for mapping, na
 | Small research UAV | Initial indoor implementation | SJSU Aerospace; exact model and maintainer pending confirmation |
 | Larger sensor-equipped UAV | Possible outdoor extension | SJSU Aerospace; exact platform, sensors, access, and maintainer pending confirmation |
 
+## Phase 1: Toy Simulator
+
+A pure-Python simulator (numpy, scipy, matplotlib, scikit-learn; no ROS 2, PX4 or Gazebo yet) in which a drone builds a 3D log-odds voxel occupancy map from simulated range data. It includes switchable sensor degradations and two baseline flight paths (fixed orbit and random walk).
+
+```bash
+python -m pip install -r requirements.txt
+python -m pytest -v                    # tests for ray-casting and the occupancy update
+python -m experiments.run_phase1       # prints results and saves figures to experiments/outputs/
+```
+
+| Folder | Contents |
+|---|---|
+| `simulator/` | The 3D scene, ray-cast range and RGB (colour) cameras, and sensor degradations |
+| `models/` | The log-odds occupancy grid and map-quality metrics |
+| `planner/` | Baseline trajectories: fixed orbit and seeded random walk |
+| `experiments/` | The mission loop and the Phase 1 demonstration script |
+| `tests/` | pytest tests |
+| `docs/` | [Phase 1 explanation, glossary and results](docs/phase1.md) |
+
+![Map filling in, clean vs. pose drift](experiments/outputs/fig1_map_filling_in.png)
+
 ## Public-Disclosure Scope
 
 This public repository contains the material required for the course proposal. Detailed unpublished algorithmic design, experimental hypotheses, implementation code, and journal-specific research claims are intentionally reserved for the private Canvas proposal and faculty review.

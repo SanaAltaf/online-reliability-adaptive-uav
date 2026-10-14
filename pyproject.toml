@@ -1,0 +1,5 @@
+# Settings for pytest (the test runner).
+# "pythonpath = ." lets the tests import simulator/, models/, planner/ from the repo root.
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,4 @@
+# Python's compiled-file caches (created automatically, not source code)
+__pycache__/
+*.pyc
+.pytest_cache/
