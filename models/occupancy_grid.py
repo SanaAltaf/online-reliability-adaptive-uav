@@ -98,12 +98,14 @@ class OccupancyGrid:
         return (voxels, entries) if return_entry else voxels
 
     # ---- Bayesian update --------------------------------------------------
-    def integrate_scan(self, origin, directions, ranges, max_range):
+    def integrate_scan(self, origin, directions, ranges, max_range, weight=1.0):
         """Fuse one range scan into the map.
 
         origin     : (3,) sensor position (where the mapper BELIEVES the sensor was)
         directions : (N, 3) unit ray directions in world coordinates
         ranges     : (N,) measured distances; np.inf = no return, np.nan = missing reading
+        weight     : 0..1, scales how strongly this scan changes the map (Phase 3 trust);
+                     1 = a normal update, 0.5 = half the change, 0 = ignore the scan
 
         Returns a list with, for each ray, the voxel index where it hit (or None). The colour
         map (models/color_map.py) uses this to know which voxel each pixel's colour belongs to.
@@ -131,11 +133,13 @@ class OccupancyGrid:
         # If a voxel was both passed through and hit in the same scan, trust the hit.
         # Each voxel is updated at most once per scan.
         free -= occupied
-        self._add(free, self.l_miss)
-        self._add(occupied, self.l_hit)
+        self._add(free, self.l_miss * weight)
+        self._add(occupied, self.l_hit * weight)
         return hit_voxels
 
     def _add(self, voxel_set, delta):
+        if delta == 0:
+            return
         inside = [v for v in voxel_set if self.in_bounds(v)]
         if not inside:
             return

@@ -8,8 +8,8 @@ import pytest
 from scipy.ndimage import gaussian_filter
 
 from models.color_map import ColorMap, block_average
-from models.residuals import (FEATURE_NAMES, missing_frame_features, range_features,
-                              rgb_features, sharpness)
+from models.residuals import (EXTRA_FEATURES, FEATURE_NAMES, blur_metric, missing_frame_features,
+                              range_features, rgb_features, sharpness)
 
 
 # ---- colour map ---------------------------------------------------------------------
@@ -65,6 +65,26 @@ def test_blur_lowers_sharpness():
     assert sharpness(gaussian_filter(image, sigma=(2, 2, 0))) < 0.1 * sharpness(image)
 
 
+def checkerboard(contrast=1.0):
+    """A 48 x 48 checkerboard of 16-pixel squares: sharp edges, wider apart than the metric's 9-pixel window."""
+    board = (np.indices((48, 48)) // 16).sum(axis=0) % 2
+    return contrast * np.repeat(board[..., None], 3, axis=2).astype(float)
+
+
+def test_blur_metric_separates_sharp_from_blurred():
+    assert blur_metric(checkerboard()) < 0.3
+    assert blur_metric(gaussian_filter(checkerboard(), sigma=(2, 2, 0))) > 0.6
+
+
+def test_blur_metric_ignores_how_much_detail_there_is():
+    # The same picture at a quarter of the contrast scores the same: it's a ratio.
+    assert blur_metric(checkerboard(0.25)) == pytest.approx(blur_metric(checkerboard()))
+
+
+def test_featureless_view_gives_no_blur_evidence():
+    assert np.isnan(blur_metric(np.full((30, 30, 3), 0.5)))
+
+
 def test_color_residual():
     measured = np.array([[0.5, 0.5, 0.5], [0.2, 0.2, 0.2]])
     predicted = np.array([[0.4, 0.4, 0.4], [np.nan, np.nan, np.nan]])
@@ -74,6 +94,6 @@ def test_color_residual():
 
 def test_missing_frame_has_only_the_missing_flag():
     f = missing_frame_features()
-    assert set(f) == set(FEATURE_NAMES)
+    assert set(f) == set(FEATURE_NAMES + EXTRA_FEATURES)
     assert f["frame_missing"] == 1.0
     assert all(np.isnan(v) for k, v in f.items() if k != "frame_missing")

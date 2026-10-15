@@ -58,6 +58,16 @@ python -m experiments.run_phase2       # prints a separability table and saves F
 
 ![Predicted vs. measured, clean vs. range bias](experiments/outputs/fig6_prediction_example.png)
 
+## Phase 3: Sensor Trust and Adaptive Fusion
+
+Each sensor gets a trust score from a two-state Bayesian filter, driven by how unusual its residual features are compared with clean calibration flights. Map updates are scaled by trust. Adaptive trust is compared with equal-weight fusion, threshold rejection, a static weight and an oracle on held-out flights. See [docs/phase3.md](docs/phase3.md).
+
+```bash
+python -m experiments.run_phase3       # ~4 minutes on 8 cores; prints tables, saves Figures 9-10
+```
+
+![Map quality by fusion method](experiments/outputs/fig9_map_quality_by_method.png)
+
 ## Public-Disclosure Scope
 
 This public repository contains the material required for the course proposal. Detailed unpublished algorithmic design, experimental hypotheses, implementation code, and journal-specific research claims are intentionally reserved for the private Canvas proposal and faculty review.

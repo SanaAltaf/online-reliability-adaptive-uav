@@ -15,8 +15,11 @@ One "mission" is the full loop the project is about, in its simplest form:
       6. we score the map against the ground truth
 
 Step 4 must come before step 5: once a frame is in the map, the map would
-simply agree with it. Phase 2 only RECORDS the disagreement; every frame that
-arrives is still used at full weight. (Using the disagreement comes later.)
+simply agree with it. Phase 2 only RECORDS the disagreement.
+
+Phase 3: if a fusion `policy` is given (models/fusion.py), it turns the
+step-4 features into a weight per sensor, and step 5 scales the map update by
+that weight. Without a policy every frame is used at full weight, as before.
 """
 
 from dataclasses import dataclass, field
@@ -41,10 +44,11 @@ class MissionResult:
     grid: OccupancyGrid = None
     features: list = field(default_factory=list)    # Phase 2: one dict per step (see models/residuals.py)
     examples: dict = field(default_factory=dict)    # Phase 2: step -> measured/predicted images
+    weights: list = field(default_factory=list)     # Phase 3: one dict per step (see models/fusion.py)
 
 
 def run_mission(scene, poses, degradation=None, seed=0, snapshot_steps=(), capture_rgb=False,
-                predict=False, example_steps=()):
+                predict=False, example_steps=(), policy=None):
     """Fly `poses` through `scene` and return a MissionResult. Step numbers are 1-based."""
     range_cam = RangeCamera()
     rgb_cam = RgbCamera()
@@ -54,6 +58,7 @@ def run_mission(scene, poses, degradation=None, seed=0, snapshot_steps=(), captu
     colors = ColorMap(scene.grid_shape)
     truth = scene.ground_truth_occupancy()
     result = MissionResult(grid=grid)
+    predict = predict or policy is not None
     capture_rgb = capture_rgb or predict
 
     for step, pose in enumerate(poses):
@@ -64,6 +69,8 @@ def run_mission(scene, poses, degradation=None, seed=0, snapshot_steps=(), captu
         if frame is None:
             if predict:
                 result.features.append(missing_frame_features())
+            if policy is not None:
+                result.weights.append(policy.step(step, None))
         else:
             dirs = range_cam.model.ray_directions(frame.reported_pose)
             measured = frame.ranges.ravel()
@@ -83,10 +90,13 @@ def run_mission(scene, poses, degradation=None, seed=0, snapshot_steps=(), captu
                         "measured_rgb": rgb_small.reshape(shape + (3,)),
                         "predicted_rgb": predicted_rgb.reshape(shape + (3,)),
                     }
+            w = policy.step(step, features) if policy is not None else {"w_range": 1.0, "w_rgb": 1.0}
+            if policy is not None:
+                result.weights.append(w)
             hits = grid.integrate_scan(frame.reported_pose.position, dirs, measured,
-                                       range_cam.model.max_range)
+                                       range_cam.model.max_range, weight=w["w_range"])
             if predict:
-                colors.integrate(hits, rgb_small)
+                colors.integrate(hits, rgb_small, weight=w["w_rgb"])
             result.frames_used += 1
             result.reported_path.append(frame.reported_pose.position)
         result.metrics.append(map_metrics(grid, truth))

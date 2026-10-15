@@ -34,16 +34,21 @@ def block_average(rgb, factor):
 class ColorMap:
     def __init__(self, shape):
         self.color_sum = np.zeros(tuple(shape) + (3,))
-        self.count = np.zeros(tuple(shape), dtype=int)
+        self.count = np.zeros(tuple(shape))  # total weight received (a plain count when every weight is 1)
 
-    def integrate(self, hit_voxels, colors):
-        """Add one colour (row of `colors`, shape (N, 3)) to each voxel in `hit_voxels` (None = skip)."""
+    def integrate(self, hit_voxels, colors, weight=1.0):
+        """Add one colour (row of `colors`, shape (N, 3)) to each voxel in `hit_voxels` (None = skip).
+
+        `weight` (0..1) says how much this frame's colours count in the running average (Phase 3 trust).
+        """
+        if weight <= 0:
+            return
         keep = [n for n, v in enumerate(hit_voxels) if v is not None and np.all(np.isfinite(colors[n]))]
         if not keep:
             return
         i, j, k = np.array([hit_voxels[n] for n in keep]).T
-        np.add.at(self.color_sum, (i, j, k), colors[keep])  # add.at handles the same voxel appearing twice
-        np.add.at(self.count, (i, j, k), 1)
+        np.add.at(self.color_sum, (i, j, k), weight * colors[keep])  # add.at handles repeated voxels
+        np.add.at(self.count, (i, j, k), weight)
 
     def predict(self, hit_voxels):
         """Average colour of each voxel in `hit_voxels`; NaN where None or never coloured. Shape (N, 3)."""
