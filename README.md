@@ -48,6 +48,16 @@ python -m experiments.run_phase1       # prints results and saves figures to exp
 
 ![Map filling in, clean vs. pose drift](experiments/outputs/fig1_map_filling_in.png)
 
+## Phase 2: Predicted vs. Measured Observations
+
+Before each new frame is used, the drone ray-casts its own map (occupancy plus a per-voxel colour map) to predict the range and RGB images it should see. It then summarises the disagreement in 8 features per frame. This phase measures disagreement only; it does not yet change the map update. See [docs/phase2.md](docs/phase2.md).
+
+```bash
+python -m experiments.run_phase2       # prints a separability table and saves Figures 6-8
+```
+
+![Predicted vs. measured, clean vs. range bias](experiments/outputs/fig6_prediction_example.png)
+
 ## Public-Disclosure Scope
 
 This public repository contains the material required for the course proposal. Detailed unpublished algorithmic design, experimental hypotheses, implementation code, and journal-specific research claims are intentionally reserved for the private Canvas proposal and faculty review.

@@ -26,10 +26,10 @@ from simulator.sensors import Pose
 SAFETY_MARGIN = 0.75  # metres the drone must keep from every object and the world's edges
 
 
-def fixed_orbit(scene, n_steps=48, center=(10.0, 10.0), radius=7.0, altitude=5.0):
-    """Waypoints evenly spaced on a circle, each facing the circle's centre."""
+def fixed_orbit(scene, n_steps=48, center=(10.0, 10.0), radius=7.0, altitude=5.0, laps=1):
+    """Waypoints evenly spaced on a circle, each facing the circle's centre, going round `laps` times."""
     poses = []
-    for angle in np.linspace(0.0, 2 * np.pi, n_steps, endpoint=False):
+    for angle in np.linspace(0.0, 2 * np.pi * laps, n_steps, endpoint=False):
         x = center[0] + radius * np.cos(angle)
         y = center[1] + radius * np.sin(angle)
         yaw = angle + np.pi  # pointing back toward the centre

@@ -46,6 +46,10 @@ class Pose:
     z: float
     yaw: float = 0.0
 
+    def __post_init__(self):
+        # Store plain Python numbers so poses print neatly.
+        self.x, self.y, self.z, self.yaw = float(self.x), float(self.y), float(self.z), float(self.yaw)
+
     @property
     def position(self):
         return np.array([self.x, self.y, self.z], dtype=float)

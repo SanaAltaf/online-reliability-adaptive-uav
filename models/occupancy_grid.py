@@ -64,10 +64,12 @@ class OccupancyGrid:
         return all(0 <= i < n for i, n in zip(index, self.shape))
 
     # ---- ray traversal (Amanatides & Woo) -------------------------------
-    def traverse(self, start, end):
+    def traverse(self, start, end, return_entry=False):
         """List of voxel indices (i, j, k) a straight segment visits, from start's voxel to end's voxel.
 
         Indices may lie outside the grid; the caller filters those out.
+        With return_entry=True, also returns, for each voxel, the fraction of the segment
+        (0 = start, 1 = end) at which the ray enters that voxel.
         """
         s = (np.asarray(start, dtype=float) - self.origin) / self.voxel_size  # in voxel units
         e = (np.asarray(end, dtype=float) - self.origin) / self.voxel_size
@@ -85,14 +87,15 @@ class OccupancyGrid:
                 t_max[a] = (s[a] - idx[a]) / -d
                 t_delta[a] = 1.0 / -d
 
-        voxels = [tuple(idx)]
+        voxels, entries = [tuple(idx)], [0.0]
         # The number of walls crossed is fixed, so we know exactly how many steps to take.
         for _ in range(sum(abs(ei - si) for ei, si in zip(end_idx, idx))):
             a = t_max.index(min(t_max))  # axis whose wall comes first
+            entries.append(t_max[a])     # we cross that wall (enter the next voxel) at this fraction
             idx[a] += step[a]
             t_max[a] += t_delta[a]
             voxels.append(tuple(idx))
-        return voxels
+        return (voxels, entries) if return_entry else voxels
 
     # ---- Bayesian update --------------------------------------------------
     def integrate_scan(self, origin, directions, ranges, max_range):
@@ -101,11 +104,16 @@ class OccupancyGrid:
         origin     : (3,) sensor position (where the mapper BELIEVES the sensor was)
         directions : (N, 3) unit ray directions in world coordinates
         ranges     : (N,) measured distances; np.inf = no return, np.nan = missing reading
+
+        Returns a list with, for each ray, the voxel index where it hit (or None). The colour
+        map (models/color_map.py) uses this to know which voxel each pixel's colour belongs to.
         """
         origin = np.asarray(origin, dtype=float)
         free, occupied = set(), set()
+        hit_voxels = []
         for direction, r in zip(directions, ranges):
             if np.isnan(r):
+                hit_voxels.append(None)
                 continue                                   # missing reading: no information
             hit = np.isfinite(r) and r <= max_range
             # A hit lies exactly ON an object's surface. Our boxes line up with voxel walls, so
@@ -114,7 +122,10 @@ class OccupancyGrid:
             voxels = self.traverse(origin, end)
             if hit:
                 occupied.add(voxels[-1])
+                hit_voxels.append(voxels[-1] if self.in_bounds(voxels[-1]) else None)
                 voxels = voxels[:-1]
+            else:
+                hit_voxels.append(None)
             free.update(voxels)
 
         # If a voxel was both passed through and hit in the same scan, trust the hit.
@@ -122,6 +133,7 @@ class OccupancyGrid:
         free -= occupied
         self._add(free, self.l_miss)
         self._add(occupied, self.l_hit)
+        return hit_voxels
 
     def _add(self, voxel_set, delta):
         inside = [v for v in voxel_set if self.in_bounds(v)]
