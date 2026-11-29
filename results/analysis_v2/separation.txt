@@ -1,0 +1,18 @@
+SEPARATION OF CLEAN vs FAULTY FRAMES on calibration data (AUROC; 0.5 = none, 1.0 = perfect)
+Faulty frames: after the fault switches on; clean frames: the clean replay of the same sequence (after warm-up).
+
+== EuRoC (calibration sequences: V1_01_easy, V2_01_easy) ==
+fault            range score  median_abs_residua  mean_signed_residu  large_residual_fra    missing_fraction  comparable_fractio      color_residual         blur_metric
+Range bias             0.727               0.699               0.535               0.757               0.514               0.605               0.733               0.561
+Pose drift             0.936               0.954               0.508               0.965               0.514               0.602               0.947               0.561
+Time offset            0.899               0.912               0.670               0.931               0.518               0.524               0.946               0.555
+Sparse returns         0.971               0.507               0.593               0.563               0.976               0.977               0.611               0.561
+
+== TUM (calibration sequences: desk, desk2) ==
+fault            range score  median_abs_residua  mean_signed_residu  large_residual_fra    missing_fraction  comparable_fractio      color_residual         blur_metric
+Range bias             0.683               0.682               0.689               0.848               0.549               0.503               0.970               0.542
+Pose drift             0.719               0.990               0.752               0.990               0.549               0.539               0.984               0.542
+Time offset            0.697               0.905               0.553               0.956               0.537               0.539               0.986               0.544
+Sparse returns         0.988               0.526               0.547               0.527               1.000               0.597               0.549               0.542
+
+Raw-feature columns use whichever direction separates better (max(AUROC, 1 - AUROC)); the range-score column is one-directional (higher = more anomalous).

@@ -1,0 +1,42 @@
+== 2d EuRoC, within 10 cm of the laser scan (test flights, moderate) ==
+condition               Equal weight   Threshold rejection         Static weight        Adaptive trust                Oracle
+  accuracy
+Clean                          0.563                 0.575                 0.560                 0.585                 0.563
+Range bias                     0.096                 0.466                 0.100                 0.552                 0.620
+Pose drift                     0.312                 0.484                 0.318                 0.548                 0.620
+Time offset                    0.299                 0.502                 0.302                 0.577                 0.620
+  completeness
+Clean                          0.681                 0.687                 0.675                 0.676                 0.681
+Range bias                     0.166                 0.513                 0.176                 0.553                 0.588
+Pose drift                     0.446                 0.595                 0.450                 0.589                 0.588
+Time offset                    0.435                 0.589                 0.436                 0.582                 0.588
+  F-score
+Clean                          0.616                 0.626                 0.612                 0.627                 0.616
+Range bias                     0.121                 0.487                 0.127                 0.551                 0.602
+Pose drift                     0.366                 0.532                 0.372                 0.565                 0.602
+Time offset                    0.354                 0.542                 0.356                 0.578                 0.602
+  IoU (exact)
+Clean                          0.184                 0.187                 0.183                 0.186                 0.184
+Range bias                     0.024                 0.142                 0.027                 0.159                 0.178
+Pose drift                     0.089                 0.148                 0.092                 0.162                 0.178
+Time offset                    0.078                 0.146                 0.081                 0.164                 0.178
+
+== 2d share of gap closed = (adaptive - best baseline) / (oracle - best baseline) ==
+  EuRoC laser-scan IoU     Range bias    best baseline Threshold rejection  0.142  adaptive 0.159  oracle 0.178  -> gap closed +48%
+  EuRoC laser-scan IoU     Pose drift    best baseline Threshold rejection  0.148  adaptive 0.162  oracle 0.178  -> gap closed +47%
+  EuRoC laser-scan IoU     Time offset   best baseline Threshold rejection  0.146  adaptive 0.164  oracle 0.178  -> gap closed +58%
+  EuRoC F-score 10 cm      Range bias    best baseline Threshold rejection  0.487  adaptive 0.551  oracle 0.602  -> gap closed +55%
+  EuRoC F-score 10 cm      Pose drift    best baseline Threshold rejection  0.532  adaptive 0.565  oracle 0.602  -> gap closed +47%
+  EuRoC F-score 10 cm      Time offset   best baseline Threshold rejection  0.542  adaptive 0.578  oracle 0.602  -> gap closed +60%
+  TUM   reference-map IoU  Range bias    best baseline Threshold rejection  0.339  adaptive 0.287  oracle 0.410  -> gap closed -75%
+  TUM   reference-map IoU  Pose drift    best baseline Threshold rejection  0.305  adaptive 0.287  oracle 0.410  -> gap closed -17%
+  TUM   reference-map IoU  Time offset   best baseline Threshold rejection  0.351  adaptive 0.322  oracle 0.410  -> gap closed -49%
+
+== 2e evidence cut-off: adaptive trust, mean IoU over clean + moderate faults ==
+  EuRoC calibration flights (laser-scan IoU): tau=0.0 floor=0.0: 0.190, tau=0.0 floor=0.1: 0.185, tau=0.1 floor=0.0: 0.200, tau=0.1 floor=0.1: 0.192, tau=0.2 floor=0.0: 0.198, tau=0.2 floor=0.1: 0.190, tau=0.425 floor=0.0: 0.195, tau=0.425 floor=0.1: 0.187  (tuned cut-off 0.1)
+  TUM calibration sequences (reference-map IoU): tau=0.0 floor=0.0: 0.383, tau=0.0 floor=0.1: 0.383, tau=0.1 floor=0.0: 0.370, tau=0.1 floor=0.1: 0.371, tau=0.2 floor=0.0: 0.369, tau=0.2 floor=0.1: 0.368, tau=0.425 floor=0.0: 0.363, tau=0.425 floor=0.1: 0.363  (tuned cut-off 0.0)
+  EuRoC test flights, readout of finished adaptive maps at each cut-off (diagnostic, not a re-run):
+    Clean         cut-off 0.0: 0.187  cut-off 0.1: 0.186  cut-off 0.2: 0.180  cut-off 0.425: 0.172
+    Range bias    cut-off 0.0: 0.113  cut-off 0.1: 0.159  cut-off 0.2: 0.158  cut-off 0.425: 0.150
+    Pose drift    cut-off 0.0: 0.137  cut-off 0.1: 0.162  cut-off 0.2: 0.159  cut-off 0.425: 0.151
+    Time offset   cut-off 0.0: 0.137  cut-off 0.1: 0.164  cut-off 0.2: 0.161  cut-off 0.425: 0.150
