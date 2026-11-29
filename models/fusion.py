@@ -119,3 +119,22 @@ def score_thresholds(calibration, clean_features, percentile=99.0):
     """Per-sensor anomaly-score threshold: the given percentile of scores on clean training frames."""
     scores = [calibration.sensor_scores(f) for f in clean_features]
     return {s: float(np.nanpercentile([sc[s] for sc in scores], percentile)) for s in SENSORS}
+
+
+class HybridGate(AdaptiveTrust):
+    """v2: adaptive trust, but the weight is 0 whenever trust is below `gate` (soft weighting + a hard cut).
+
+    gate = 0 behaves exactly like AdaptiveTrust. Tuned on calibration data only (experiments/run_hybrid_v2.py)."""
+    name = "Hybrid gate"
+
+    def __init__(self, calibration, w_min=W_MIN, gate=0.3, **filter_options):
+        super().__init__(calibration, w_min=w_min, **filter_options)
+        self.name = "Hybrid gate"
+        self.gate = gate
+
+    def step(self, step, features):
+        out = super().step(step, features)
+        for s in SENSORS:
+            if np.isfinite(out[f"trust_{s}"]) and out[f"trust_{s}"] < self.gate:
+                out[f"w_{s}"] = 0.0
+        return out

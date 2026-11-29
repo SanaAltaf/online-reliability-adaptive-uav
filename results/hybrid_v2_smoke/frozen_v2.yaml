@@ -1,0 +1,55 @@
+method: Hybrid gate (adaptive trust; weight 0 when trust < gate)
+gate_choices:
+- 0.0
+- 0.1
+- 0.2
+- 0.3
+- 0.5
+rule: best mean IoU on tuning data; ties keep the first-listed (0 = plain adaptive)
+EuRoC:
+  gate: 0.5
+  tuning_mean_iou:
+    0.0: 0.18259416635310632
+    0.1: 0.18276348443203735
+    0.2: 0.18238490083626063
+    0.3: 0.1842667431992118
+    0.5: 0.18433000716206932
+  tuning_data:
+  - V1_01_easy
+  evidence_cutoff: 0.1
+  weight_floor: 0.0
+TUM:
+  gate: 0.5
+  tuning_mean_iou:
+    0.0: 0.29717062872271943
+    0.1: 0.29751188528152434
+    0.2: 0.29989761653281255
+    0.3: 0.29989761653281255
+    0.5: 0.3005100054095899
+  tuning_data:
+  - desk
+  evidence_cutoff: 0.0
+  weight_floor: 0.0
+closed_loop:
+  gate: 0.0
+  tuning_mean_iou:
+    0.0: 0.5557517026652761
+    0.1: 0.5551852052022849
+    0.2: 0.5551852052022849
+    0.3: 0.5551852052022849
+    0.5: 0.5443077577766141
+  tuning_starts:
+  - - 2
+    - 10
+    - 4
+  - - 17
+    - 3
+    - 3
+  - - 10
+    - 18
+    - 5
+  - - 3
+    - 4
+    - 6
+  evidence_cutoff: 0.0
+  weight_floor: 0.1

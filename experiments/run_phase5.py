@@ -64,7 +64,7 @@ from experiments.run_phase4 import TEST_STARTS as PHASE4_TEST_STARTS
 from experiments.run_phase4 import TUNING_STARTS, at_energy
 from experiments.stats import holm, paired_difference, wilcoxon_p
 from models.calibration import Calibration, clean_training_features
-from models.fusion import (AFFECTS, AdaptiveTrust, EqualWeight, Oracle, StaticWeight, ThresholdRejection,
+from models.fusion import (AFFECTS, AdaptiveTrust, EqualWeight, HybridGate, Oracle, StaticWeight, ThresholdRejection,
                            score_thresholds)
 from models.metrics import color_view_error
 from models.trust import W_MIN
@@ -158,6 +158,8 @@ def make_policy(method, config, setup):
         return StaticWeight(setup["static_weight"], setup["static_weight"])
     if method == "Adaptive trust":
         return AdaptiveTrust(setup["calibration"], w_min=setup.get("w_min", W_MIN))
+    if method == "Hybrid gate":  # v2 method (experiments/run_hybrid_v2.py); existing names unchanged
+        return HybridGate(setup["calibration"], w_min=setup.get("w_min", W_MIN), gate=setup["gate"])
     if method == "Adaptive, no smoothing":
         return AdaptiveTrust(setup["calibration"], w_min=setup.get("w_min", W_MIN), memory=False)
     return Oracle(config, w_min=setup.get("w_min", W_MIN))
@@ -461,6 +463,8 @@ def closed_one(job):
         planner = NextBestView(scene.size, pose.position, energy_per_joule=LAMBDA, turn_per_rad=mu)
     if fusion == "rejection":    # v2 baseline (experiments/run_closed_baselines_v2.py); old names unchanged
         policy = ThresholdRejection(calibration, opts["thresholds"])
+    elif fusion == "hybrid":     # v2 method
+        policy = HybridGate(calibration, w_min=opts["w_min"], gate=opts["gate"])
     elif fusion == "static":     # v2 baseline
         policy = StaticWeight(opts["static_weight"], opts["static_weight"])
     else:
