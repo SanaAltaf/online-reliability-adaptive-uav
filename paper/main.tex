@@ -383,7 +383,7 @@ Sparse returns & \textbf{0.655}$^{**}$ (85\,m) & 0.444$^{**}$ (27\,m) & 0.552 (4
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig17_closed_loop_ablation.png}
-\caption{Closed-loop ablation, moderate faults from step 20. Left: final IoU; middle: closest true distance to any object (dashed = required 0.75\,m margin); right: heading change per step. Dot = mean of 16 starts, line = min to max. ``Smooth adds a turning penalty ($\mu=1$\,rad$^{-1}$): heading change falls from 45 to 16$^\circ$ per step but IoU drops in every condition (negative result).}
+\caption{Closed-loop ablation, moderate faults from step 20. Left to right: final IoU, closest distance to an object (dashed = 0.75\,m margin), heading change per step. Dot = mean of 16 starts, line = min to max. ``Smooth'' = turning penalty $\mu{=}1$, which lowers IoU.}
 \label{fig:closed}
 \end{figure*}
 
