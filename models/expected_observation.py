@@ -33,7 +33,7 @@ def predict_ranges(grid, origin, directions, max_range):
       hit_voxels : list of N voxel indices (i, j, k) of the predicted surface, or None
     """
     origin = np.asarray(origin, dtype=float)
-    believed_occupied = grid.log_odds > 0.0
+    believed_occupied = grid.believed_occupied()
     predicted = np.full(len(directions), np.inf)
     hit_voxels = [None] * len(directions)
     for n, direction in enumerate(directions):

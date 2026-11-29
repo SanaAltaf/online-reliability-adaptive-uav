@@ -13,6 +13,8 @@ occupancy-map update) and one for the RGB camera (scales the colour-map update).
   StaticWeight        A fixed weight chosen offline, never changed during flight.
   AdaptiveTrust       The Phase 3 method: a trust filter per sensor (trust.py),
                       weight = W_MIN + (1 - W_MIN) * trust.
+                      AdaptiveTrust(calibration, memory=False) is the Phase 5 ablation
+                      without temporal smoothing: every frame is judged on its own.
   Oracle              Cheats: it is TOLD which sensors the active degradation affects,
                       and gives them weight W_MIN. Not a real method; it shows roughly
                       how well "knowing the truth" would do.
@@ -35,6 +37,8 @@ AFFECTS = {
     "pose_drift_std": ("range", "rgb"),     # the pose is shared, so both sensors' data land in the wrong place
     "time_offset_steps": ("range", "rgb"),  # both sensors' data are paired with the wrong pose
     "drop_prob": (),                        # a dropped frame never reaches the map anyway
+    "exposure_gain": ("rgb",),              # Phase 5: low light / overexposure
+    "pixel_noise_std": ("rgb",),
 }
 
 
@@ -79,23 +83,28 @@ class ThresholdRejection:
 class AdaptiveTrust:
     name = "Adaptive trust"
 
-    def __init__(self, calibration, **filter_options):
+    def __init__(self, calibration, w_min=W_MIN, **filter_options):
+        if filter_options.get("memory") is False:
+            self.name = "Adaptive, no smoothing"
         self.calibration = calibration
+        self.w_min = w_min  # weight floor (sensitivity check: run_euroc_wmin)
         self.filters = {s: TrustFilter(**filter_options) for s in SENSORS}
 
     def step(self, step, features):
         scores = self.calibration.sensor_scores(features) if features is not None else {}
         trust = {s: self.filters[s].update(scores.get(s, np.nan)) for s in SENSORS}
-        return _output({s: fusion_weight(trust[s]) for s in SENSORS}, trust)
+        return _output({s: fusion_weight(trust[s], self.w_min) for s in SENSORS}, trust)
 
 
 class Oracle:
     name = "Oracle"
 
-    def __init__(self, degradation_config):
+    def __init__(self, degradation_config, w_min=W_MIN):
+        self.w_min = w_min
         affected = set()
         for field, sensors in AFFECTS.items():
-            if getattr(degradation_config, field):
+            value = getattr(degradation_config, field)
+            if (value != 1.0) if field == "exposure_gain" else value:  # exposure is off at 1, the rest at 0
                 affected.update(sensors)
         self.affected = affected
         self.start = degradation_config.start_step
@@ -103,7 +112,7 @@ class Oracle:
     def step(self, step, features):
         active = step >= self.start
         trust = {s: 0.0 if (active and s in self.affected) else 1.0 for s in SENSORS}
-        return _output({s: W_MIN if trust[s] == 0.0 else 1.0 for s in SENSORS}, trust)
+        return _output({s: self.w_min if trust[s] == 0.0 else 1.0 for s in SENSORS}, trust)
 
 
 def score_thresholds(calibration, clean_features, percentile=99.0):

@@ -106,6 +106,20 @@ class Scene:
                 return False
         return True
 
+    def clearance(self, point):
+        """Straight-line distance (metres) from `point` to the nearest object; 0 if inside one.
+
+        Used only to MEASURE how close a flight came to hitting something (Phase 4); planners
+        must not use it, because a real drone doesn't know the true scene.
+        """
+        p = np.asarray(point, dtype=float)
+        distances = []
+        for box in self.boxes:
+            # Per axis, how far the point is outside the box (0 if within its extent on that axis).
+            outside = np.maximum(np.asarray(box.min_corner) - p, 0.0) + np.maximum(p - np.asarray(box.max_corner), 0.0)
+            distances.append(np.linalg.norm(outside))
+        return float(min(distances))
+
 
 if __name__ == "__main__":
     # Quick self-check: run `python -m simulator.scene` from the repo root.

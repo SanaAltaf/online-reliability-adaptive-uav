@@ -41,7 +41,7 @@ python -m experiments.run_phase1       # prints results and saves figures to exp
 |---|---|
 | `simulator/` | The 3D scene, ray-cast range and RGB (colour) cameras, and sensor degradations |
 | `models/` | The log-odds occupancy grid and map-quality metrics |
-| `planner/` | Baseline trajectories: fixed orbit and seeded random walk |
+| `planner/` | Baseline trajectories, energy model, map-based safety, information gain, next-best-view and frontier planners |
 | `experiments/` | The mission loop and the Phase 1 demonstration script |
 | `tests/` | pytest tests |
 | `docs/` | [Phase 1 explanation, glossary and results](docs/phase1.md) |
@@ -67,6 +67,36 @@ python -m experiments.run_phase3       # ~4 minutes on 8 cores; prints tables, s
 ```
 
 ![Map quality by fusion method](experiments/outputs/fig9_map_quality_by_method.png)
+
+## Phase 4: Next-Best-View Planning with an Energy Budget
+
+The drone now chooses each next position and heading while flying, using only its own map. It
+scores safe candidate views by expected information gain and the battery energy of the move
+(momentum-theory hover power), plans two moves ahead, and stops when a 20 kJ budget is used.
+It is compared with orbit, random and frontier planners, clean and under each degradation. See
+[docs/phase4.md](docs/phase4.md).
+
+```bash
+python -m experiments.run_phase4       # ~20 minutes on 8 cores; prints tables, saves Figures 11-13
+```
+
+![Map quality against energy by planner](experiments/outputs/fig12_map_quality_vs_energy.png)
+
+## Phase 5: Severity Sweep, Ablations and Statistics
+
+Completes the evaluation protocol of the proposal. Every degradation runs at three severities,
+including two new ones (low light and overexposure). Results come from 20 held-out flights with
+paired, Holm-corrected Wilcoxon tests. Detection is scored with precision, recall, F1 and AUROC,
+and the map with precision, recall and a colour-map error. Ablations remove temporal smoothing
+(open loop and closed loop) and add a smoothness term to the planner. See
+[docs/phase5.md](docs/phase5.md).
+
+```bash
+python -m experiments.run_phase5       # ~2 hours on 8 cores; prints tables, saves Figures 14-17
+python -m experiments.run_phase5 --from-cache   # re-print tables and figures from saved results
+```
+
+![Map quality against severity](experiments/outputs/fig14_severity_sweep.png)
 
 ## Public-Disclosure Scope
 

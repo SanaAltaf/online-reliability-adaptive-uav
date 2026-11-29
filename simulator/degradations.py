@@ -17,6 +17,12 @@ these problems:
                  The sensor data is fine, but the map places it in the wrong spot.
   time offset   Data arrives late but is stamped as "now", so it gets paired with the
                  wrong pose (a time-synchronisation error).
+  exposure      (Phase 5) The RGB image is too dark or too bright. Every pixel is multiplied
+                 by `exposure_gain` and clipped to 0..1: a gain below 1 is low light, above 1
+                 is overexposure (bright parts saturate to white).
+  pixel noise   (Phase 5) Random noise added to every RGB pixel. A dark scene is usually
+                 brightened by the camera, which amplifies noise, so low light combines a
+                 gain below 1 with noise.
 
 All switches are OFF by default (DegradationConfig()). `start_step` lets a
 problem begin partway through a flight. Randomness uses a seeded generator so
@@ -43,6 +49,8 @@ class DegradationConfig:
     range_bias: float = 0.0        # metres added to every valid range reading
     pose_drift_std: float = 0.0    # metres of random position drift added per step
     time_offset_steps: int = 0     # data is this many steps old but stamped as current
+    exposure_gain: float = 1.0     # RGB brightness multiplier (1 = off; <1 low light, >1 overexposure)
+    pixel_noise_std: float = 0.0   # standard deviation of noise added to each RGB pixel (0..1 scale)
     start_step: int = 0            # degradations are active from this step onward
 
 
@@ -92,6 +100,9 @@ class Degrader:
             ranges[np.isfinite(ranges)] += c.range_bias
         if c.blur_sigma > 0:
             rgb = gaussian_filter(rgb, sigma=(c.blur_sigma, c.blur_sigma, 0))  # don't blur across colours
+        if c.exposure_gain != 1.0 or c.pixel_noise_std > 0:
+            noise = self.rng.normal(0.0, c.pixel_noise_std, rgb.shape) if c.pixel_noise_std > 0 else 0.0
+            rgb = np.clip(rgb * c.exposure_gain + noise, 0.0, 1.0)
         return Frame(step, reported, ranges, rgb)
 
 
@@ -126,3 +137,5 @@ if __name__ == "__main__":
     show("range bias +1m", DegradationConfig(range_bias=1.0))
     show("pose drift", DegradationConfig(pose_drift_std=0.1), steps=30)
     show("dropped 30%", DegradationConfig(drop_prob=0.3), steps=30)
+    show("low light", DegradationConfig(exposure_gain=0.3, pixel_noise_std=0.02))
+    show("overexposure", DegradationConfig(exposure_gain=2.5))

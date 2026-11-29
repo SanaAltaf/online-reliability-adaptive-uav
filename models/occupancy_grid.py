@@ -47,18 +47,26 @@ HIT_NUDGE = 1e-3  # metres; see integrate_scan
 
 class OccupancyGrid:
     def __init__(self, shape, voxel_size, origin=(0.0, 0.0, 0.0),
-                 l_hit=L_HIT, l_miss=L_MISS, l_min=L_MIN, l_max=L_MAX):
+                 l_hit=L_HIT, l_miss=L_MISS, l_min=L_MIN, l_max=L_MAX, occupied_threshold=0.0):
         self.shape = tuple(shape)
         self.voxel_size = float(voxel_size)
         self.origin = np.asarray(origin, dtype=float)  # world position of the grid's corner
         self.l_hit, self.l_miss, self.l_min, self.l_max = l_hit, l_miss, l_min, l_max
         self.log_odds = np.zeros(self.shape)           # 0 everywhere = "unknown" (p = 0.5)
         self.observed = np.zeros(self.shape, dtype=bool)  # has any ray ever touched this voxel?
+        # Minimum evidence: a voxel is "believed occupied" only if its log-odds exceed this (0 = p > 0.5,
+        # the usual rule). With weighted fusion, a positive value stops a few low-weight readings from
+        # creating surfaces on their own (one full-weight hit adds l_hit = 0.85).
+        self.occupied_threshold = float(occupied_threshold)
 
     # ---- conversions ---------------------------------------------------
     def probability(self):
         """Occupancy probability of every voxel (same shape as the grid)."""
         return 1.0 / (1.0 + np.exp(-self.log_odds))
+
+    def believed_occupied(self):
+        """Boolean grid of voxels the map treats as occupied (log-odds above occupied_threshold)."""
+        return self.log_odds > self.occupied_threshold
 
     def in_bounds(self, index):
         return all(0 <= i < n for i, n in zip(index, self.shape))

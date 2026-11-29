@@ -1,0 +1,299 @@
+==============================================================================================================
+EuRoC weight-floor check: adaptive trust and oracle with the fusion-weight floor at 0 instead of 0.1
+Open loop, real flights; same calibration, conditions, seeds and switch-on as run_euroc_eval. Degraded: 20 paired runs (4 flights x 5); clean: n = 4.
+Columns: Equal = equal weight; Reject = threshold rejection; Adapt / NoSm = adaptive trust with / without smoothing; Oracle; .1 / 0 = weight floor.
+
+Laser-scan IoU (higher is better), mean:
+condition                            Equal    Reject  Adapt .1   Adapt 0   NoSm .1    NoSm 0 Oracle .1  Oracle 0
+Clean                                0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Blur mild                            0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Blur moderate                        0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Blur severe                          0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Low light mild                       0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Low light moderate                   0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Low light severe                     0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Overexposure mild                    0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Overexposure moderate                0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Overexposure severe                  0.185     0.188     0.188     0.188     0.187     0.188     0.185     0.185
+Range bias mild                      0.061     0.078     0.115     0.136     0.083     0.092     0.128     0.184
+Range bias moderate                  0.026     0.150     0.088     0.114     0.063     0.077     0.098     0.184
+Range bias severe                    0.020     0.146     0.081     0.106     0.055     0.069     0.090     0.184
+Sparse returns mild                  0.187     0.191     0.192     0.193     0.191     0.191     0.192     0.184
+Sparse returns moderate              0.190     0.193     0.194     0.193     0.193     0.193     0.193     0.184
+Sparse returns severe                0.191     0.191     0.193     0.192     0.191     0.191     0.192     0.184
+Dropped frames mild                  0.188     0.191     0.191     0.190     0.190     0.191     0.188     0.188
+Dropped frames moderate              0.191     0.195     0.194     0.194     0.193     0.193     0.191     0.191
+Dropped frames severe                0.195     0.196     0.195     0.195     0.195     0.195     0.195     0.195
+Pose drift mild                      0.108     0.149     0.140     0.151     0.128     0.135     0.147     0.184
+Pose drift moderate                  0.091     0.153     0.127     0.137     0.115     0.121     0.131     0.184
+Pose drift severe                    0.091     0.144     0.121     0.129     0.111     0.116     0.125     0.184
+Time offset mild                     0.115     0.146     0.143     0.151     0.135     0.139     0.151     0.184
+Time offset moderate                 0.080     0.152     0.125     0.137     0.112     0.118     0.131     0.184
+Time offset severe                   0.072     0.164     0.120     0.134     0.106     0.114     0.125     0.184
+Range bias mild (scaled)             0.122     0.126     0.129     0.132     0.127     0.128     0.161     0.184
+Range bias moderate (scaled)         0.044     0.146     0.106     0.129     0.079     0.093     0.115     0.184
+Range bias severe (scaled)           0.026     0.150     0.089     0.115     0.063     0.077     0.099     0.184
+Pose drift mild (scaled)             0.160     0.165     0.166     0.168     0.165     0.166     0.177     0.184
+Pose drift moderate (scaled)         0.127     0.149     0.149     0.156     0.141     0.145     0.160     0.184
+Pose drift severe (scaled)           0.107     0.148     0.139     0.150     0.128     0.134     0.147     0.184
+Time offset mild (scaled)            0.080     0.152     0.125     0.137     0.112     0.118     0.131     0.184
+Time offset moderate (scaled)        0.070     0.166     0.120     0.133     0.106     0.114     0.125     0.184
+Time offset severe (scaled)          0.066     0.170     0.116     0.130     0.102     0.110     0.121     0.184
+
+Reference-map IoU (higher is better), mean:
+condition                            Equal    Reject  Adapt .1   Adapt 0   NoSm .1    NoSm 0 Oracle .1  Oracle 0
+Clean                                0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Blur mild                            0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Blur moderate                        0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Blur severe                          0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Low light mild                       0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Low light moderate                   0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Low light severe                     0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Overexposure mild                    0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Overexposure moderate                0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Overexposure severe                  0.390     0.372     0.382     0.376     0.383     0.382     0.390     0.390
+Range bias mild                      0.185     0.190     0.227     0.237     0.201     0.208     0.243     0.242
+Range bias moderate                  0.081     0.208     0.150     0.180     0.118     0.134     0.165     0.242
+Range bias severe                    0.051     0.198     0.123     0.157     0.090     0.107     0.140     0.242
+Sparse returns mild                  0.361     0.343     0.349     0.342     0.352     0.350     0.324     0.242
+Sparse returns moderate              0.329     0.303     0.304     0.295     0.314     0.310     0.302     0.242
+Sparse returns severe                0.285     0.244     0.271     0.266     0.274     0.272     0.272     0.242
+Dropped frames mild                  0.368     0.352     0.362     0.357     0.363     0.361     0.368     0.368
+Dropped frames moderate              0.345     0.331     0.340     0.335     0.341     0.339     0.345     0.345
+Dropped frames severe                0.305     0.293     0.301     0.297     0.300     0.300     0.305     0.305
+Pose drift mild                      0.191     0.220     0.222     0.229     0.212     0.217     0.230     0.242
+Pose drift moderate                  0.152     0.210     0.191     0.200     0.178     0.184     0.199     0.242
+Pose drift severe                    0.142     0.195     0.177     0.185     0.164     0.170     0.185     0.242
+Time offset mild                     0.215     0.232     0.236     0.238     0.231     0.234     0.242     0.242
+Time offset moderate                 0.155     0.220     0.201     0.209     0.188     0.195     0.209     0.242
+Time offset severe                   0.134     0.221     0.189     0.199     0.173     0.182     0.197     0.242
+Range bias mild (scaled)             0.268     0.261     0.266     0.263     0.266     0.266     0.278     0.242
+Range bias moderate (scaled)         0.141     0.215     0.200     0.219     0.173     0.185     0.213     0.242
+Range bias severe (scaled)           0.083     0.208     0.152     0.182     0.121     0.137     0.167     0.242
+Pose drift mild (scaled)             0.284     0.276     0.283     0.280     0.283     0.283     0.280     0.242
+Pose drift moderate (scaled)         0.226     0.235     0.242     0.245     0.237     0.240     0.250     0.242
+Pose drift severe (scaled)           0.190     0.219     0.221     0.228     0.211     0.216     0.229     0.242
+Time offset mild (scaled)            0.155     0.220     0.201     0.209     0.188     0.195     0.209     0.242
+Time offset moderate (scaled)        0.129     0.224     0.186     0.197     0.170     0.180     0.195     0.242
+Time offset severe (scaled)          0.121     0.223     0.178     0.190     0.161     0.171     0.187     0.242
+
+Held-out-view brightness error (lower is better), mean:
+condition                            Equal    Reject  Adapt .1   Adapt 0   NoSm .1    NoSm 0 Oracle .1  Oracle 0
+Clean                               0.1156    0.1118    0.1104    0.1130    0.1093    0.1090    0.1156    0.1156
+Blur mild                           0.1153    0.1192    0.1114    0.1174    0.1095    0.1093    0.1158    0.1205
+Blur moderate                       0.1158    0.1209    0.1121    0.1186    0.1105    0.1107    0.1160    0.1205
+Blur severe                         0.1186    0.1209    0.1139    0.1200    0.1125    0.1125    0.1174    0.1205
+Low light mild                      0.1719    0.1438    0.1515    0.1469    0.1578    0.1553    0.1472    0.1205
+Low light moderate                  0.2151    0.1460    0.1756    0.1661    0.1861    0.1800    0.1702    0.1205
+Low light severe                    0.2502    0.1410    0.1901    0.1750    0.2068    0.1971    0.1886    0.1205
+Overexposure mild                   0.1547    0.1390    0.1415    0.1415    0.1411    0.1395    0.1351    0.1205
+Overexposure moderate               0.2296    0.1324    0.1728    0.1606    0.1862    0.1767    0.1709    0.1205
+Overexposure severe                 0.2689    0.1392    0.1975    0.1783    0.2147    0.2022    0.1914    0.1205
+Range bias mild                     0.1196    0.1158    0.1106    0.1157    0.1127    0.1106    0.1144    0.1216
+Range bias moderate                 0.1436    0.1182    0.1224    0.1223    0.1277    0.1217    0.1219    0.1224
+Range bias severe                   0.1625    0.1211    0.1319    0.1268    0.1420    0.1326    0.1278    0.1241
+Sparse returns mild                 0.1144    0.1098    0.1092    0.1130    0.1075    0.1071    0.1121    0.1172
+Sparse returns moderate             0.1133    0.1111    0.1086    0.1167    0.1072    0.1075    0.1136    0.1176
+Sparse returns severe               0.1129    0.1189    0.1116    0.1194    0.1091    0.1107    0.1168    0.1191
+Dropped frames mild                 0.1142    0.1105    0.1103    0.1134    0.1089    0.1088    0.1142    0.1142
+Dropped frames moderate             0.1124    0.1110    0.1107    0.1136    0.1087    0.1088    0.1124    0.1124
+Dropped frames severe               0.1121    0.1117    0.1111    0.1147    0.1095    0.1100    0.1121    0.1121
+Pose drift mild                     0.1594    0.1313    0.1257    0.1259    0.1336    0.1285    0.1226    0.1223
+Pose drift moderate                 0.1752    0.1298    0.1283    0.1302    0.1363    0.1317    0.1257    0.1223
+Pose drift severe                   0.1644    0.1315    0.1297    0.1339    0.1344    0.1316    0.1269    0.1223
+Time offset mild                    0.1384    0.1196    0.1182    0.1223    0.1216    0.1190    0.1196    0.1223
+Time offset moderate                0.1683    0.1196    0.1310    0.1284    0.1395    0.1337    0.1256    0.1223
+Time offset severe                  0.1799    0.1213    0.1369    0.1330    0.1459    0.1402    0.1293    0.1223
+Range bias mild (scaled)            0.1132    0.1100    0.1067    0.1100    0.1064    0.1057    0.1110    0.1181
+Range bias moderate (scaled)        0.1264    0.1148    0.1130    0.1193    0.1150    0.1131    0.1163    0.1220
+Range bias severe (scaled)          0.1422    0.1183    0.1221    0.1225    0.1276    0.1216    0.1217    0.1226
+Pose drift mild (scaled)            0.1229    0.1197    0.1183    0.1205    0.1162    0.1159    0.1153    0.1223
+Pose drift moderate (scaled)        0.1427    0.1303    0.1238    0.1252    0.1285    0.1258    0.1194    0.1223
+Pose drift severe (scaled)          0.1602    0.1327    0.1257    0.1257    0.1339    0.1286    0.1226    0.1223
+Time offset mild (scaled)           0.1683    0.1196    0.1310    0.1284    0.1395    0.1337    0.1256    0.1223
+Time offset moderate (scaled)       0.1847    0.1213    0.1388    0.1331    0.1492    0.1407    0.1304    0.1223
+Time offset severe (scaled)         0.1960    0.1221    0.1426    0.1352    0.1549    0.1450    0.1330    0.1223
+
+Phantom voxels (occupied in the map, not in the laser-scan truth), mean:
+condition                            Equal    Reject  Adapt .1   Adapt 0   NoSm .1    NoSm 0 Oracle .1  Oracle 0
+Clean                                22890     22273     22270     22552     21891     21960     22890     22890
+Blur mild                            22890     22273     22270     22552     21891     21960     22890     22890
+Blur moderate                        22890     22273     22270     22552     21891     21960     22890     22890
+Blur severe                          22890     22273     22270     22552     21891     21960     22890     22890
+Low light mild                       22890     22273     22270     22552     21891     21960     22890     22890
+Low light moderate                   22890     22273     22270     22552     21891     21960     22890     22890
+Low light severe                     22890     22273     22270     22552     21891     21960     22890     22890
+Overexposure mild                    22890     22273     22270     22552     21891     21960     22890     22890
+Overexposure moderate                22890     22273     22270     22552     21891     21960     22890     22890
+Overexposure severe                  22890     22273     22270     22552     21891     21960     22890     22890
+Range bias mild                      28212     26219     28245     29198     27354     27622     29291     15904
+Range bias moderate                  30792     20046     32932     36127     30632     31606     34452     15904
+Range bias severe                    31914     19795     34905     39270     32285     33486     37126     15904
+Sparse returns mild                  21657     20922     20839     21208     20587     20643     21134     15904
+Sparse returns moderate              20206     18871     19273     19712     19002     19057     19853     15904
+Sparse returns severe                17993     16013     17259     17588     17025     17108     17875     15904
+Dropped frames mild                  22031     21417     21420     21687     21086     21148     22031     22031
+Dropped frames moderate              21062     20472     20429     20637     20161     20211     21062     21062
+Dropped frames severe                19126     18514     18451     18570     18272     18304     19126     19126
+Pose drift mild                      26497     22386     26050     27517     25353     25711     26176     15904
+Pose drift moderate                  28823     22704     29090     31442     28091     28807     29931     15904
+Pose drift severe                    30587     24621     31248     33703     30304     31026     32492     15904
+Time offset mild                     25692     23038     25587     26434     24918     25260     26493     15904
+Time offset moderate                 26851     20968     28224     29967     27086     27848     29180     15904
+Time offset severe                   27203     19453     29108     31211     27785     28712     30209     15904
+Range bias mild (scaled)             25497     24801     24890     25190     24590     24675     25427     15904
+Range bias moderate (scaled)         28980     21096     30107     31876     28487     29063     31035     15904
+Range bias severe (scaled)           30732     20037     32786     35924     30547     31492     34284     15904
+Pose drift mild (scaled)             23882     23051     23260     23642     22884     22966     23179     15904
+Pose drift moderate (scaled)         25442     22888     24898     25824     24312     24551     24692     15904
+Pose drift severe (scaled)           26550     22399     26112     27607     25406     25791     26254     15904
+Time offset mild (scaled)            26851     20968     28224     29967     27086     27848     29180     15904
+Time offset moderate (scaled)        27022     19067     29099     31342     27847     28815     30213     15904
+Time offset severe (scaled)          27628     18331     29654     31987     28227     29214     30963     15904
+
+Adaptive trust with floor 0 minus each alternative, paired (positive = floor 0 better). Primary metric as in run_euroc_eval (RGB-only rows: brightness error x 1000, sign flipped). Holm over 99 tests.
+Cell: mean [95% bootstrap interval] stars (per-flight means: V1_02 / V1_03 / V2_02 / V2_03)
+
+  vs Threshold rejection:
+    Blur mild                        +1.794 [+0.396,+3.191]    (+5.010 / -2.014 / -0.472 / +4.651)
+    Blur moderate                    +2.240 [+0.827,+3.612]    (+5.022 / +0.384 / -1.793 / +5.349)
+    Blur severe                      +0.907 [-0.360,+2.115]    (+4.049 / -0.268 / -2.903 / +2.749)
+    Low light mild                   -3.082 [-6.488,+0.094]    (+3.662 / +1.520 / -14.270 / -3.240)
+    Low light moderate               -20.073 [-27.191,-13.664]**  (-30.754 / -3.826 / -35.659 / -10.055)
+    Low light severe                 -34.037 [-40.092,-28.496]**  (-37.629 / -34.222 / -45.466 / -18.830)
+    Overexposure mild                -2.533 [-4.648,-0.410]    (+3.500 / -3.301 / -1.213 / -9.121)
+    Overexposure moderate            -28.168 [-33.244,-23.368]**  (-16.843 / -22.275 / -31.573 / -41.980)
+    Overexposure severe              -39.065 [-45.744,-32.611]**  (-24.706 / -30.032 / -41.232 / -60.290)
+    Range bias mild                  +0.059 [+0.048,+0.069]**  (+0.071 / +0.066 / +0.077 / +0.020)
+    Range bias moderate              -0.036 [-0.052,-0.021]**  (-0.088 / -0.002 / -0.048 / -0.006)
+    Range bias severe                -0.040 [-0.058,-0.023]**  (-0.101 / -0.005 / -0.049 / -0.005)
+    Sparse returns mild              +0.001 [-0.001,+0.004]    (+0.001 / +0.001 / +0.009 / -0.006)
+    Sparse returns moderate          -0.000 [-0.003,+0.003]    (-0.010 / +0.001 / +0.011 / -0.003)
+    Sparse returns severe            +0.001 [-0.000,+0.003]    (+0.007 / +0.001 / -0.002 / -0.001)
+    Dropped frames mild              -0.001 [-0.003,+0.001]    (+0.001 / +0.000 / +0.003 / -0.008)
+    Dropped frames moderate          -0.001 [-0.003,+0.001]    (+0.001 / +0.001 / +0.003 / -0.009)
+    Dropped frames severe            -0.001 [-0.002,+0.001]    (+0.001 / -0.000 / +0.002 / -0.005)
+    Pose drift mild                  +0.002 [-0.005,+0.009]    (+0.008 / +0.011 / +0.001 / -0.013)
+    Pose drift moderate              -0.016 [-0.020,-0.012]**  (-0.024 / -0.017 / -0.013 / -0.011)
+    Pose drift severe                -0.015 [-0.022,-0.009]**  (-0.033 / -0.012 / -0.010 / -0.005)
+    Time offset mild                 +0.004 [-0.001,+0.010]    (+0.008 / +0.003 / +0.020 / -0.014)
+    Time offset moderate             -0.015 [-0.018,-0.011]**  (-0.026 / -0.006 / -0.016 / -0.012)
+    Time offset severe               -0.030 [-0.039,-0.021]**  (-0.060 / -0.009 / -0.033 / -0.017)
+    Range bias mild (scaled)         +0.006 [+0.004,+0.007]**  (+0.001 / +0.004 / +0.010 / +0.007)
+    Range bias moderate (scaled)     -0.016 [-0.034,+0.002]    (-0.068 / +0.032 / -0.035 / +0.005)
+    Range bias severe (scaled)       -0.036 [-0.051,-0.021]**  (-0.087 / -0.002 / -0.048 / -0.006)
+    Pose drift mild (scaled)         +0.003 [+0.000,+0.007]    (+0.007 / +0.004 / +0.005 / -0.003)
+    Pose drift moderate (scaled)     +0.007 [-0.000,+0.015]    (+0.007 / +0.005 / +0.024 / -0.008)
+    Pose drift severe (scaled)       +0.002 [-0.004,+0.009]    (+0.010 / +0.011 / +0.001 / -0.013)
+    Time offset mild (scaled)        -0.015 [-0.018,-0.011]**  (-0.026 / -0.006 / -0.016 / -0.012)
+    Time offset moderate (scaled)    -0.032 [-0.041,-0.024]**  (-0.063 / -0.015 / -0.035 / -0.017)
+    Time offset severe (scaled)      -0.041 [-0.052,-0.031]**  (-0.079 / -0.025 / -0.037 / -0.022)
+
+  vs Adaptive trust:
+    Blur mild                        -6.001 [-7.567,-4.466]**  (-2.676 / -10.509 / -2.473 / -8.346)
+    Blur moderate                    -6.524 [-7.983,-5.116]**  (-2.958 / -11.070 / -3.901 / -8.169)
+    Blur severe                      -6.094 [-7.478,-4.765]**  (-2.778 / -10.602 / -3.708 / -7.289)
+    Low light mild                   +4.543 [+2.798,+6.278]**  (+8.225 / +4.381 / +6.746 / -1.180)
+    Low light moderate               +9.463 [+5.655,+13.610]**  (+22.792 / +9.958 / +6.017 / -0.914)
+    Low light severe                 +15.076 [+9.510,+20.488]**  (+29.645 / +22.634 / +11.017 / -2.991)
+    Overexposure mild                -0.029 [-2.166,+1.967]    (+4.597 / +1.152 / +2.084 / -7.948)
+    Overexposure moderate            +12.267 [+8.472,+15.923]**  (+20.631 / +10.900 / +17.793 / -0.254)
+    Overexposure severe              +19.165 [+15.583,+22.489]**  (+23.671 / +22.193 / +23.831 / +6.966)
+    Range bias mild                  +0.021 [+0.019,+0.024]**  (+0.017 / +0.021 / +0.025 / +0.021)
+    Range bias moderate              +0.026 [+0.023,+0.029]**  (+0.022 / +0.021 / +0.035 / +0.025)
+    Range bias severe                +0.026 [+0.022,+0.029]**  (+0.021 / +0.021 / +0.037 / +0.024)
+    Sparse returns mild              +0.001 [+0.000,+0.001]*   (+0.000 / -0.000 / +0.001 / +0.002)
+    Sparse returns moderate          -0.000 [-0.001,+0.000]    (-0.002 / -0.002 / +0.001 / +0.001)
+    Sparse returns severe            -0.001 [-0.001,-0.000]    (-0.001 / -0.001 / +0.000 / -0.001)
+    Dropped frames mild              -0.000 [-0.001,+0.000]    (+0.000 / -0.000 / +0.000 / -0.001)
+    Dropped frames moderate          -0.000 [-0.000,+0.000]    (+0.000 / -0.000 / +0.000 / -0.000)
+    Dropped frames severe            +0.000 [-0.000,+0.000]    (+0.000 / -0.000 / +0.000 / +0.000)
+    Pose drift mild                  +0.011 [+0.008,+0.013]**  (+0.007 / +0.008 / +0.015 / +0.013)
+    Pose drift moderate              +0.010 [+0.007,+0.012]**  (+0.007 / +0.006 / +0.014 / +0.012)
+    Pose drift severe                +0.007 [+0.005,+0.010]**  (+0.006 / +0.003 / +0.010 / +0.011)
+    Time offset mild                 +0.007 [+0.006,+0.009]**  (+0.004 / +0.006 / +0.010 / +0.010)
+    Time offset moderate             +0.013 [+0.011,+0.015]**  (+0.010 / +0.007 / +0.016 / +0.017)
+    Time offset severe               +0.014 [+0.011,+0.016]**  (+0.010 / +0.008 / +0.020 / +0.017)
+    Range bias mild (scaled)         +0.003 [+0.002,+0.004]**  (+0.000 / +0.001 / +0.002 / +0.008)
+    Range bias moderate (scaled)     +0.023 [+0.021,+0.026]**  (+0.020 / +0.024 / +0.029 / +0.020)
+    Range bias severe (scaled)       +0.026 [+0.023,+0.029]**  (+0.022 / +0.021 / +0.035 / +0.026)
+    Pose drift mild (scaled)         +0.002 [+0.001,+0.004]**  (+0.004 / +0.001 / +0.002 / +0.003)
+    Pose drift moderate (scaled)     +0.007 [+0.005,+0.010]**  (+0.004 / +0.004 / +0.011 / +0.010)
+    Pose drift severe (scaled)       +0.011 [+0.009,+0.013]**  (+0.007 / +0.007 / +0.016 / +0.013)
+    Time offset mild (scaled)        +0.013 [+0.011,+0.015]**  (+0.010 / +0.007 / +0.016 / +0.017)
+    Time offset moderate (scaled)    +0.014 [+0.011,+0.016]**  (+0.010 / +0.008 / +0.020 / +0.016)
+    Time offset severe (scaled)      +0.014 [+0.012,+0.016]**  (+0.010 / +0.008 / +0.021 / +0.017)
+
+  vs Equal weight:
+    Blur mild                        -2.128 [-3.196,-1.062]*   (-1.396 / -4.925 / +1.254 / -3.446)
+    Blur moderate                    -2.796 [-4.070,-1.615]**  (-1.472 / -6.667 / +0.475 / -3.522)
+    Blur severe                      -1.315 [-2.877,+0.188]    (+0.199 / -6.126 / +3.087 / -2.421)
+    Low light mild                   +24.984 [+18.209,+31.916]**  (+44.530 / +11.042 / +35.150 / +9.213)
+    Low light moderate               +49.051 [+36.425,+62.137]**  (+88.536 / +30.197 / +63.824 / +13.646)
+    Low light severe                 +75.144 [+57.870,+92.510]**  (+126.711 / +66.210 / +88.669 / +18.984)
+    Overexposure mild                +13.214 [+8.979,+17.185]**  (+12.151 / +23.289 / +18.383 / -0.965)
+    Overexposure moderate            +69.018 [+55.955,+81.322]**  (+99.444 / +66.339 / +85.468 / +24.820)
+    Overexposure severe              +90.624 [+76.336,+103.745]**  (+117.269 / +93.390 / +110.784 / +41.051)
+    Range bias mild                  +0.076 [+0.065,+0.086]**  (+0.099 / +0.075 / +0.089 / +0.040)
+    Range bias moderate              +0.088 [+0.076,+0.099]**  (+0.110 / +0.089 / +0.110 / +0.045)
+    Range bias severe                +0.087 [+0.074,+0.098]**  (+0.104 / +0.087 / +0.113 / +0.042)
+    Sparse returns mild              +0.005 [+0.004,+0.007]**  (+0.003 / +0.003 / +0.013 / +0.004)
+    Sparse returns moderate          +0.004 [-0.000,+0.008]    (-0.007 / +0.003 / +0.019 / +0.000)
+    Sparse returns severe            +0.001 [-0.002,+0.004]    (-0.004 / -0.000 / +0.012 / -0.004)
+    Dropped frames mild              +0.003 [+0.002,+0.004]**  (+0.002 / +0.002 / +0.006 / +0.002)
+    Dropped frames moderate          +0.002 [+0.001,+0.003]*   (+0.002 / +0.001 / +0.005 / -0.000)
+    Dropped frames severe            +0.001 [-0.001,+0.002]    (+0.002 / -0.000 / +0.004 / -0.004)
+    Pose drift mild                  +0.043 [+0.036,+0.050]**  (+0.044 / +0.041 / +0.063 / +0.023)
+    Pose drift moderate              +0.046 [+0.037,+0.055]**  (+0.053 / +0.041 / +0.068 / +0.022)
+    Pose drift severe                +0.038 [+0.030,+0.046]**  (+0.042 / +0.032 / +0.058 / +0.020)
+    Time offset mild                 +0.036 [+0.029,+0.042]**  (+0.028 / +0.039 / +0.057 / +0.019)
+    Time offset moderate             +0.057 [+0.049,+0.065]**  (+0.064 / +0.050 / +0.081 / +0.034)
+    Time offset severe               +0.062 [+0.054,+0.070]**  (+0.071 / +0.056 / +0.084 / +0.037)
+    Range bias mild (scaled)         +0.009 [+0.007,+0.012]**  (+0.002 / +0.006 / +0.012 / +0.018)
+    Range bias moderate (scaled)     +0.085 [+0.073,+0.096]**  (+0.110 / +0.090 / +0.099 / +0.042)
+    Range bias severe (scaled)       +0.088 [+0.076,+0.099]**  (+0.110 / +0.089 / +0.109 / +0.045)
+    Pose drift mild (scaled)         +0.008 [+0.005,+0.012]**  (+0.009 / +0.005 / +0.011 / +0.008)
+    Pose drift moderate (scaled)     +0.029 [+0.021,+0.038]**  (+0.027 / +0.023 / +0.048 / +0.018)
+    Pose drift severe (scaled)       +0.043 [+0.036,+0.051]**  (+0.045 / +0.041 / +0.065 / +0.023)
+    Time offset mild (scaled)        +0.057 [+0.049,+0.065]**  (+0.064 / +0.050 / +0.081 / +0.034)
+    Time offset moderate (scaled)    +0.064 [+0.055,+0.072]**  (+0.076 / +0.058 / +0.084 / +0.036)
+    Time offset severe (scaled)      +0.064 [+0.056,+0.071]**  (+0.077 / +0.059 / +0.081 / +0.037)
+
+Summary of 99 tests: Holm p < 0.05 in 72; all four flights agree in sign in 63.
+
+Detection (alert = trust < 0.5). The floor changes only the weights, but the map (and so later residuals) depends on them, so detection can shift a little.
+  Threshold rejection: false alarms on clean test flights 22.9% (V1_02 5.6%, V1_03 25.9%, V2_02 9.3%, V2_03 51.4%)
+  Adaptive trust: false alarms on clean test flights 40.6% (V1_02 8.6%, V1_03 46.5%, V2_02 22.2%, V2_03 84.7%)
+  Adaptive trust, floor 0: false alarms on clean test flights 41.3% (V1_02 8.6%, V1_03 46.3%, V2_02 23.6%, V2_03 86.2%)
+condition                              Threshold rejection            Adaptive trust   Adaptive trust, floor 0
+                                         F1  AUROC  missed         F1  AUROC  missed         F1  AUROC  missed
+Blur mild                                  0.82  0.84    0           0.78  0.89    0           0.77  0.88    0
+Blur moderate                              0.87  0.89    0           0.78  0.99    0           0.77  0.98    0
+Blur severe                                0.87  0.89    0           0.78  0.99    0           0.77  0.98    0
+Low light mild                             0.65  0.70    0           0.62  0.68    0           0.66  0.72    0
+Low light moderate                         0.78  0.81    0           0.72  0.83    0           0.73  0.86    0
+Low light severe                           0.82  0.85    0           0.76  0.93    0           0.76  0.93    0
+Overexposure mild                          0.44  0.57    0           0.49  0.56    0           0.50  0.57    0
+Overexposure moderate                      0.81  0.83    0           0.74  0.87    0           0.74  0.88    0
+Overexposure severe                        0.84  0.86    0           0.76  0.92    0           0.76  0.92    0
+Range bias mild                            0.40  0.55    0           0.72  0.81    0           0.74  0.85    0
+Range bias moderate                        0.84  0.86    0           0.76  0.94    0           0.77  0.95    0
+Range bias severe                          0.84  0.86    0           0.77  0.95    0           0.77  0.96    0
+Sparse returns mild                        0.32  0.51    0           0.51  0.60    0           0.52  0.60    0
+Sparse returns moderate                    0.46  0.58    0           0.77  0.87    0           0.77  0.86    0
+Sparse returns severe                      0.83  0.85    0           0.78  0.95    0           0.77  0.95    0
+Pose drift mild                            0.67  0.72    0           0.70  0.81    0           0.70  0.81    0
+Pose drift moderate                        0.78  0.80    0           0.76  0.91    0           0.76  0.91    0
+Pose drift severe                          0.73  0.76    0           0.72  0.88    0           0.72  0.87    0
+Time offset mild                           0.65  0.70    0           0.70  0.79    0           0.70  0.79    0
+Time offset moderate                       0.81  0.83    0           0.77  0.93    0           0.76  0.92    0
+Time offset severe                         0.84  0.86    0           0.77  0.95    0           0.77  0.94    0
+Range bias mild (scaled)                   0.30  0.50    5           0.42  0.48    0           0.42  0.49    0
+Range bias moderate (scaled)               0.78  0.80    0           0.75  0.90    0           0.77  0.93    0
+Range bias severe (scaled)                 0.84  0.86    0           0.76  0.94    0           0.77  0.95    0
+Pose drift mild (scaled)                   0.35  0.53    0           0.45  0.50    0           0.46  0.51    0
+Pose drift moderate (scaled)               0.52  0.62    0           0.61  0.69    0           0.62  0.70    0
+Pose drift severe (scaled)                 0.68  0.72    0           0.70  0.82    0           0.70  0.82    0
+Time offset mild (scaled)                  0.81  0.83    0           0.77  0.93    0           0.76  0.92    0
+Time offset moderate (scaled)              0.85  0.87    0           0.78  0.96    0           0.77  0.95    0
+Time offset severe (scaled)                0.85  0.87    0           0.78  0.97    0           0.77  0.96    0

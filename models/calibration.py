@@ -50,6 +50,10 @@ MIN_SPREAD = {  # floors, so a feature that never varies in training can't produ
 class Calibration:
     centre: dict   # feature name -> typical value
     spread: dict   # feature name -> robust standard deviation
+    # Overlap check (real-data replay). If set and a frame's "map_coverage" (share of rays the current map
+    # can predict) is below it, the range residuals have too little map to be judged: the range score is
+    # NaN ("no evidence") instead of "anomalous". None = off (the simulator experiments).
+    min_coverage: float = None
 
     @classmethod
     def fit(cls, feature_dicts):
@@ -77,16 +81,18 @@ class Calibration:
             values = np.array([z[n] for n in names], dtype=float)
             values = values[np.isfinite(values)]
             scores[sensor] = float(np.sqrt(np.mean(values ** 2))) if values.size else np.nan
+        if self.min_coverage is not None and features.get("map_coverage", 1.0) < self.min_coverage:
+            scores["range"] = np.nan
         return scores
 
 
-def clean_training_features(scene, trajectories, warmup_steps=16):
+def clean_training_features(scene, trajectories, warmup_steps=16, occupied_threshold=0.0):
     """Fly each trajectory with clean sensors and return the features of every post-warm-up frame."""
     from experiments.mission import run_mission  # imported here to avoid a circular import
 
     features = []
     for poses in trajectories:
-        result = run_mission(scene, poses, predict=True)
+        result = run_mission(scene, poses, predict=True, occupied_threshold=occupied_threshold)
         features.extend(result.features[warmup_steps:])
     return features
 

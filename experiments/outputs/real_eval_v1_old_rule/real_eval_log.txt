@@ -1,0 +1,28 @@
+Preparing reference maps (all clean frames, ground-truth pose, equal weight)...
+  desk   115 replay steps; reference map from 571 frames, 10188 occupied voxels, grid (np.int64(97), np.int64(80), np.int64(54))
+  desk2  122 replay steps; reference map from 608 frames, 15322 occupied voxels, grid (np.int64(107), np.int64(93), np.int64(61))
+  xyz    158 replay steps; reference map from 788 frames, 6566 occupied voxels, grid (np.int64(85), np.int64(101), np.int64(49))
+  room   271 replay steps; reference map from 1351 frames, 43625 occupied voxels, grid (np.int64(179), np.int64(164), np.int64(75))
+Training on desk, desk2 (clean replays, equal weight, ground-truth pose, steps >= 10)
+  217 calibration frames; rejection thresholds: range 5.59, rgb 3.78
+    median_abs_residual      centre   0.051  spread   0.020
+    mean_signed_residual     centre   0.060  spread   0.020
+    large_residual_fraction  centre   0.099  spread   0.073
+    missing_fraction         centre   0.242  spread   0.042
+    comparable_fraction      centre   0.259  spread   0.384
+    color_residual           centre   0.113  spread   0.018
+    blur_metric              centre   0.289  spread   0.023
+  mean reference-map IoU by static weight: 0.25: 0.377, 0.5: 0.377, 0.75: 0.377, 1.0: 0.378  -> chosen 1.0
+Testing: 1992 runs on xyz, room with 4 processes...
+  0 runs already done (checkpoint), 1992 to go
+  50/1992 runs finished
+  100/1992 runs finished
+  150/1992 runs finished
+  200/1992 runs finished
+  250/1992 runs finished
+  300/1992 runs finished
+  350/1992 runs finished
+  400/1992 runs finished
+  450/1992 runs finished
+  500/1992 runs finished
+  550/1992 runs finished

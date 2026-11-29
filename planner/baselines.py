@@ -72,6 +72,58 @@ def path_length(poses):
     return float(np.linalg.norm(np.diff(points, axis=0), axis=1).sum())
 
 
+class FollowPath:
+    """Wraps a pre-planned list of poses so it can be flown by the Phase 4 closed-loop mission.
+
+    It ignores the map, trust and energy, and just hands out the next waypoint each step
+    (starting again from the first one if the list runs out). The drone flies so that its
+    BELIEVED position reaches the waypoint, so under pose drift the true path is shifted.
+    """
+
+    def __init__(self, name, poses):
+        self.name = name
+        self.poses = poses
+        self.index = 0
+
+    def next_pose(self, grid, believed, weights=None):
+        self.index += 1
+        return self.poses[self.index % len(self.poses)]
+
+
+class RandomSafeMoves:
+    """A fair random baseline for Phase 4: random moves, but only ones the drone's MAP says are safe.
+
+    (random_trajectory above checks safety against the TRUE scene, which a real drone can't do.)
+    Each step it picks one of the safe candidate positions at random (planner/candidates.py),
+    preferring to keep going roughly the same way, and looks in the direction it moved.
+    """
+
+    name = "Random (map-safe)"
+
+    def __init__(self, world_size, start_position, seed=0):
+        self.world_size = world_size
+        self.start_position = np.asarray(start_position, dtype=float)
+        self.rng = np.random.default_rng(seed)
+        self.heading = 0.0
+
+    def next_pose(self, grid, believed, weights=None):
+        from planner.candidates import SafetyMap  # imported here to avoid a circular import
+        here = believed.position
+        moves = [p for p in SafetyMap(grid, self.start_position, self.world_size).safe_positions(here)
+                 if np.linalg.norm(p[:2] - here[:2]) > 0]
+        if not moves:
+            # Nowhere safe to go: turn 90 degrees in place to look somewhere new.
+            self.heading += np.pi / 2
+            return Pose(*here, yaw=self.heading)
+        # Prefer moves close to the current heading (weights fall off with the turn angle).
+        angles = np.array([np.arctan2(p[1] - here[1], p[0] - here[0]) for p in moves])
+        turn = np.abs((angles - self.heading + np.pi) % (2 * np.pi) - np.pi)
+        chances = np.exp(-turn / np.radians(45))
+        choice = self.rng.choice(len(moves), p=chances / chances.sum())
+        self.heading = angles[choice]
+        return Pose(*moves[choice], yaw=self.heading)
+
+
 if __name__ == "__main__":
     # Quick self-check: run `python -m planner.baselines` from the repo root.
     from simulator.scene import Scene

@@ -4,3 +4,7 @@ scipy
 matplotlib
 scikit-learn
 pytest
+# Real-data replay (TUM RGB-D / EuRoC loaders): reads 16-bit PNG depth, resizes images, stereo depth.
+# The headless build has no GUI windows; figures are shown with matplotlib instead.
+# Do not install opencv-python alongside it: both provide the same cv2 module and conflict.
+opencv-python-headless

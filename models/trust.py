@@ -22,6 +22,13 @@ Each frame has two steps:
      lower trust a lot, but not to zero; it takes a few consistent frames.
 If a frame is missing (dropped, or no comparable pixels), only step 1 happens.
 
+Ablation without temporal smoothing (Phase 5): with memory=False the filter forgets
+the previous frame. Every frame starts again from the filter's long-run share of
+healthy time (p_recover / (p_recover + 1 - p_stay_healthy) = 0.625) and only step 2
+happens, with the same likelihoods and the same cap. Trust then follows each frame's
+score directly: it can only fall to about 0.14 and jumps straight back after one
+normal frame.
+
 Fusion weight: the map uses  weight = W_MIN + (1 - W_MIN) * trust,  so a
 distrusted sensor still contributes a little (W_MIN = 0.1) and can be
 "re-trusted" once its readings look normal again.
@@ -38,16 +45,21 @@ def _half_normal_pdf(x, width):
 
 class TrustFilter:
     def __init__(self, p_stay_healthy=0.97, p_recover=0.05, healthy_width=1.5, degraded_width=6.0,
-                 max_likelihood_ratio=10.0, initial_trust=0.95):
+                 max_likelihood_ratio=10.0, initial_trust=0.95, memory=True):
         self.p_stay_healthy = p_stay_healthy
         self.p_recover = p_recover
         self.healthy_width = healthy_width
         self.degraded_width = degraded_width
         self.max_lr = max_likelihood_ratio
         self.trust = initial_trust
+        self.memory = memory
+        self.prior = p_recover / (p_recover + 1 - p_stay_healthy)  # long-run share of time healthy
 
     def predict(self):
-        """Step 1: let the state possibly change since the last frame."""
+        """Step 1: let the state possibly change since the last frame (memoryless: reset to the prior)."""
+        if not self.memory:
+            self.trust = self.prior
+            return self.trust
         self.trust = self.trust * self.p_stay_healthy + (1 - self.trust) * self.p_recover
         return self.trust
 
