@@ -459,8 +459,13 @@ def closed_one(job):
         planner = FrontierPlanner(scene.size, pose.position)
     else:
         planner = NextBestView(scene.size, pose.position, energy_per_joule=LAMBDA, turn_per_rad=mu)
-    policy = None if fusion == "equal" else AdaptiveTrust(calibration, w_min=opts["w_min"],
-                                                          memory=(fusion == "adaptive"))
+    if fusion == "rejection":    # v2 baseline (experiments/run_closed_baselines_v2.py); old names unchanged
+        policy = ThresholdRejection(calibration, opts["thresholds"])
+    elif fusion == "static":     # v2 baseline
+        policy = StaticWeight(opts["static_weight"], opts["static_weight"])
+    else:
+        policy = None if fusion == "equal" else AdaptiveTrust(calibration, w_min=opts["w_min"],
+                                                              memory=(fusion == "adaptive"))
     r = run_closed_loop(scene, planner, pose, BUDGET, condition_config(degradation, level, CL_SWITCH_ON),
                         seed=start_index, policy=policy, predict=predict, occupied_threshold=opts["tau"])
     energy = np.array(r.energy)

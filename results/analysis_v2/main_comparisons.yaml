@@ -1,0 +1,17 @@
+# Main comparisons, fixed on 2026-11-28 BEFORE any new TUM sequence (fr1_360, fr1_floor, fr2_xyz,
+# fr3_long_office_household) or any v2 method (hybrid gate, chi-square gating, robust per-ray) is run.
+# Holm correction is applied over these comparisons only; every other test is labelled exploratory.
+comparison: "Adaptive trust minus Threshold rejection"
+metric:
+  EuRoC: laser-scan IoU
+  TUM: reference-map IoU
+  closed_loop: final IoU (simulator, NBV planner, 20 kJ)
+faults: [Range bias, Pose drift, Time offset]
+severity: moderate
+datasets: [EuRoC, TUM, closed_loop]
+unit_of_analysis: flight / sequence (replay), test start (closed loop)
+primary_test:
+  replay: mixed-effects model, random intercept per flight/sequence, p-value of the mean difference
+  closed_loop: Wilcoxon signed-rank over the 16 test starts
+interval: two-level bootstrap 95% (flights, then repeats); one-level for closed loop
+multiple_testing: Holm over the 9 comparisons above
