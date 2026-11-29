@@ -1,0 +1,28 @@
+evidence_cutoff: 0.0
+adaptive_weight_floor: 0.1
+rejection_percentile: 99.5
+rejection_thresholds:
+  range: 4.489583289642195
+  rgb: 14.126451298708323
+static_weight: 1.0
+tuning_mean_iou:
+  rejection 99.0: 0.4814632519430318
+  rejection 95.0: 0.4093867016202819
+  rejection 99.5: 0.4867636207995061
+  static 0.25: 0.43179508945368544
+  static 0.5: 0.4750314247304457
+  static 0.75: 0.5037034789252669
+  static 1.0: 0.5450820285861827
+tuning_starts:
+- - 2
+  - 10
+  - 4
+- - 17
+  - 3
+  - 3
+- - 10
+  - 18
+  - 5
+- - 3
+  - 4
+  - 6

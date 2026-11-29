@@ -2,15 +2,16 @@ MAIN COMPARISONS (fixed in advance): adaptive trust minus threshold rejection, m
 Positive = adaptive better. Holm correction over these comparisons only; all other tests are exploratory.
 Unit of analysis = flight / sequence (replay) or test start (closed loop).
 
-Closed loop: not available yet (Phase 1 still running); Holm is over the replay rows only.
-
 dataset                   fault         units pairs     mean  95% interval        test               p  Holm p  sign agreement
-EuRoC (laser-scan IoU)    Range bias        4    20   +0.017  [+0.004, +0.033]    mixed model     0.048    0.096  4/4 positive
-EuRoC (laser-scan IoU)    Pose drift        4    20   +0.014  [+0.002, +0.023]    mixed model    0.0257   0.0806  3/4 positive
-EuRoC (laser-scan IoU)    Time offset       4    20   +0.018  [+0.005, +0.029]    mixed model    0.0114   0.0571  3/4 positive
-TUM (reference-map IoU)   Range bias        2    10   -0.053  [-0.086, -0.021]    mixed model    0.0622    0.096  0/2 positive
-TUM (reference-map IoU)   Pose drift        2    10   -0.018  [-0.032, -0.002]    mixed model    0.0201   0.0806  0/2 positive
-TUM (reference-map IoU)   Time offset       2    10   -0.029  [-0.036, -0.021]    mixed model  2.87e-08 1.72e-07  0/2 positive
+EuRoC (laser-scan IoU)    Range bias        4    20   +0.017  [+0.004, +0.033]    mixed model     0.048    0.192  4/4 positive
+EuRoC (laser-scan IoU)    Pose drift        4    20   +0.014  [+0.002, +0.023]    mixed model    0.0257    0.129  3/4 positive
+EuRoC (laser-scan IoU)    Time offset       4    20   +0.018  [+0.005, +0.029]    mixed model    0.0114   0.0799  3/4 positive
+TUM (reference-map IoU)   Range bias        2    10   -0.053  [-0.086, -0.021]    mixed model    0.0622    0.192  0/2 positive
+TUM (reference-map IoU)   Pose drift        2    10   -0.018  [-0.032, -0.002]    mixed model    0.0201    0.121  0/2 positive
+TUM (reference-map IoU)   Time offset       2    10   -0.029  [-0.036, -0.021]    mixed model  2.87e-08 2.59e-07  0/2 positive
+Closed loop (final IoU)   Range bias       16    16   +0.033  [+0.017, +0.050]    Wilcoxon     0.000763   0.0061  14/16 positive
+Closed loop (final IoU)   Pose drift       16    16   +0.009  [-0.020, +0.040]    Wilcoxon         0.98        1  6/16 positive
+Closed loop (final IoU)   Time offset      16    16   +0.003  [-0.035, +0.040]    Wilcoxon         0.98        1  9/16 positive
 
 Per-flight / per-sequence mean differences:
   EuRoC (laser-scan IoU)    Range bias   V1_02 +0.003, V1_03 +0.041, V2_02 +0.005, V2_03 +0.018
