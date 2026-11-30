@@ -1,0 +1,9 @@
+RUNTIME PER FRAME (Intel64 Family 6 Model 189 Stepping 1, GenuineIntel, one process, Python 3.13.12)
+
+Real data: EuRoC V1_02_medium, clean, 32x24 range rays, 10 cm voxels; milliseconds per frame
+method                  predict  features   trust  update   total  frames
+Equal weight               73.9       1.3    0.01    44.8   122.0     418
+Threshold rejection        61.5       1.0    0.06    36.2   100.5     418
+Adaptive trust             87.2       1.4    0.14    52.4   143.4     418
+
+Closed loop (simulation, NBV planner, 392 candidate views, two moves ahead): median planning time per step 420 ms (median over 384 test flights; range of flight medians 85-1394 ms)

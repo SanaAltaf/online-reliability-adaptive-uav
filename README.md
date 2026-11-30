@@ -12,6 +12,51 @@
 
 Autonomous UAVs increasingly rely on multiple perception sources for mapping, navigation, and inspection, but real deployments can expose cameras and range sensors to blur, lighting changes, occlusion, packet loss, calibration errors, and other degradations. This project will implement an online reliability-adaptive perception and planning system that monitors agreement between expected and observed sensor measurements, maintains a structured occupancy representation, and modifies sensor fusion and motion planning when sensing quality changes. The initial implementation will use simulation and PX4 software-in-the-loop testing with RGB and depth or LiDAR-like observations, followed by Jetson Nano timing measurements and a small-drone demonstration if the available platform supports the required interfaces. The system will be evaluated against fixed-weight fusion, threshold-based sensor rejection, and geometry-only planning using mapping quality, failure response, path efficiency, safety, and computation metrics. The semester project emphasizes reproducible system integration, while its extended research direction will support a more rigorous journal study.
 
+## Reproducing the Paper (one command)
+
+Paper: [`paper/main.pdf`](paper/main.pdf) (8 pages). Demo video: `results/demo_video_v2/demo.mp4` (1:40).
+
+```bash
+python -m pip install -r requirements.txt   # exact versions used (Python 3.13)
+python reproduce.py                          # ~1 min:  rebuilds every table and figure from the saved runs
+                                             # and checks each report is identical to the paper's
+python reproduce.py --quick                  # ~4 min:  re-runs 3 EuRoC replays + 1 closed-loop flight
+                                             # FROM RAW DATA and checks they match the saved results
+```
+
+Each check writes `results/reproduce_check/<time>/summary.txt`; earlier reports are copied there first, so
+nothing is overwritten without a copy.
+
+**Saved runs.** The cached runs (`experiments/outputs/*.pkl`, `results/**/runs/*.pkl`, about 210 MB unpacked) are not
+kept in git. Download `saved_runs_v2.zip` (15 MB) from the GitHub release and unzip it in this folder.
+
+**Raw data** (only for `--quick` and full re-runs). Put the datasets two folders above this repository:
+
+```
+../../data/euroc/V1_01_easy, V1_02_medium, V1_03_difficult, V2_01_easy, V2_02_medium, V2_03_difficult
+    (EuRoC MAV "Vicon room" ASL folders: https://projects.asl.ethz.ch/datasets/euroc-mav/)
+../../data/tum/rgbd_dataset_freiburg1_{desk,desk2,xyz,room}
+    (TUM RGB-D: https://cvg.cit.tum.de/data/datasets/rgbd-dataset)
+```
+
+**Full re-run from raw data** (4-core laptop; each run is saved to its own file, so an interrupted run resumes):
+
+| Result in the paper | Command | Time |
+|---|---|---|
+| EuRoC (Tables II, III, V; Figs. 3-4) | `python -m experiments.run_euroc_eval --workers 4` | ~15 h |
+| TUM (Sec. V-C) | `python -m experiments.run_real_eval --workers 4` | ~3.5 h |
+| Simulation, planners, closed-loop ablation (Table VI, Fig. 5) | `python -m experiments.run_phase4`, `python -m experiments.run_phase5` | ~2.5 h |
+| Closed loop with all baselines (Table VII) | `python -m experiments.run_closed_baselines_v2 --workers 4` | ~1 h |
+| Hybrid gate tuning | `python -m experiments.run_hybrid_v2 --workers 4` | ~40 min |
+| Main comparisons, detection, F-score, separation (Table IV) | `python -m experiments.analysis_v2_stats` (and `_detection`, `_mapping`, `_separation`) | minutes |
+| Runtime per frame | `python -m experiments.timing_v2` | ~5 min |
+| Demo video | `python -m experiments.make_demo_video` | ~20 min |
+
+**Fair tuning.** Every setting was chosen on calibration data only (EuRoC V1_01/V2_01, TUM desk/desk2,
+closed-loop tuning starts) and frozen in [`configs/frozen_v2.yaml`](configs/frozen_v2.yaml) and a git commit
+before any held-out run. The nine main comparisons were fixed in advance in
+[`results/analysis_v2/main_comparisons.yaml`](results/analysis_v2/main_comparisons.yaml).
+
 ## Project Deliverables
 
 - [Literature and State-of-the-Art Survey](literature_survey.md)

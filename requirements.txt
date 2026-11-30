@@ -1,10 +1,16 @@
-# Python packages this project needs (install with: python -m pip install -r requirements.txt)
-numpy
-scipy
-matplotlib
-scikit-learn
-pytest
-# Real-data replay (TUM RGB-D / EuRoC loaders): reads 16-bit PNG depth, resizes images, stereo depth.
-# The headless build has no GUI windows; figures are shown with matplotlib instead.
+# Exact versions used for every result in the paper (Python 3.13.12, Windows 11).
+# Install with: python -m pip install -r requirements.txt
+numpy==2.4.3
+scipy==1.16.3
+matplotlib==3.10.8
+scikit-learn==1.8.0
+pytest==9.1.1
+# Real-data replay (TUM RGB-D / EuRoC loaders): 16-bit PNG depth, image resizing, stereo depth.
 # Do not install opencv-python alongside it: both provide the same cv2 module and conflict.
-opencv-python-headless
+opencv-python-headless==4.13.0.92
+# v2 analyses (mixed-effects model, frozen settings files)
+statsmodels==0.14.6
+pandas==2.3.3
+PyYAML==6.0.3
+# Demo video only (experiments/make_demo_video.py)
+imageio-ffmpeg==0.6.0
