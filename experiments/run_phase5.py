@@ -641,6 +641,7 @@ def figure_closed(runs):
                  f"(dot = mean of {len(CL_TEST_STARTS)} test starts, line = min to max; dashed = required margin)",
                  fontsize=12)
     fig.savefig(OUT_DIR / "fig17_closed_loop_ablation.png", dpi=150)
+    fig.savefig(OUT_DIR / "fig17_closed_loop_ablation.pdf")  # vector copy for the paper
     plt.close(fig)
 
 

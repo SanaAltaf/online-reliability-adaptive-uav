@@ -477,6 +477,7 @@ def figure_sweep(runs, path):
                  "5 replicates), bar = 1 std; dotted = clean, equal weight. IoU is against the room's laser scan.",
                  fontsize=11)
     fig.savefig(path, dpi=150)
+    fig.savefig(str(path)[:-4] + ".pdf")  # vector copy for the paper
     plt.close(fig)
 
 
@@ -502,6 +503,7 @@ def figure_detection(det, path):
     fig.legend(handles, labels, loc="outside lower center", ncol=3)
     fig.suptitle("Real EuRoC MAV flights: frame-level detection against severity (higher is better)", fontsize=12)
     fig.savefig(path, dpi=150)
+    fig.savefig(str(path)[:-4] + ".pdf")  # vector copy for the paper
     plt.close(fig)
 
 
@@ -528,6 +530,7 @@ def figure_trust(runs, path):
     fig.suptitle("EuRoC V1_02_medium: trust with and without temporal smoothing (dashed = switch-on, dotted = alert "
                  "level)", fontsize=12)
     fig.savefig(path, dpi=150)
+    fig.savefig(str(path)[:-4] + ".pdf")  # vector copy for the paper
     plt.close(fig)
 
 

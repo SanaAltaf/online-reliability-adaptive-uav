@@ -1,0 +1,430 @@
+\documentclass[conference]{IEEEtran}
+% Compile with pdflatex + bibtex (e.g., upload this folder to Overleaf).
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{figures/}}
+
+% Placeholder marker for results that are still being computed (TUM re-run).
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\begin{document}
+
+\title{Online Reliability-Adaptive Occupancy Mapping and Energy-Aware Next-Best-View Planning for UAVs Under Degraded Sensing}
+
+\author{\IEEEauthorblockN{Sana Altaf}
+\IEEEauthorblockA{San Jos\'e State University\\
+San Jos\'e, CA, USA\\
+sana.altaf@sjsu.edu}}
+
+\maketitle
+
+\begin{abstract}
+Small unmanned aerial vehicles (UAVs) build occupancy maps from depth and colour cameras whose data can silently degrade: depth offsets, missing returns, dropped frames, pose drift, timing errors, blur and exposure changes. Standard mapping trusts every frame, so a single faulty sensor fills the map with phantom obstacles that a map-based planner then avoids or, worse, ignores. We present a reliability-adaptive mapping and planning pipeline in which the map predicts each sensor's next observation, robust residual features feed a per-sensor two-state Bayesian trust filter, and trust scales each frame's contribution to a log-odds occupancy grid. We identify and correct a failure that low-weight fusion alone does not prevent: under the usual $p>0.5$ occupancy readout, many low-weight hits from a distrusted sensor still create surfaces. A minimum-evidence occupancy cut-off and a map-overlap check, both tuned only on calibration data, remove this failure. On real EuRoC micro-aerial-vehicle flights (four held-out flights, 34 fault conditions, six methods, laser-scan ground truth) the method improves laser-scan IoU over threshold rejection under range bias, pose drift and time offset at every severity tested (e.g., $+0.017$ at moderate range bias, Holm-corrected $p<0.05$) and over equal weighting by up to $+0.14$. In closed-loop simulation with an energy-aware next-best-view planner it improves final IoU by $+0.10$ (range bias) and $+0.15$ (time offset). We also report where it fails: sparse returns, frequent false alarms on a hard flight, and an exploration penalty when trust is low.
+\end{abstract}
+
+\begin{IEEEkeywords}
+UAV, occupancy mapping, sensor fault detection, sensor fusion, next-best-view planning, robust perception
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Autonomous inspection and exploration UAVs map their surroundings with lightweight cameras and range sensors and plan their next moves on that map~\cite{cadena2016past}. In the field these sensors degrade in ways that are hard to see from a single frame: a miscalibrated depth sensor reads consistently long, stereo matching returns fewer points in low texture, a wireless link drops frames, the state estimator drifts, timestamps slip, and images blur or saturate. A log-odds occupancy map~\cite{elfes1989occupancy,hornung2013octomap} that weights every frame equally converts these faults directly into phantom obstacles and missing surfaces, and a map-based planner inherits the error.
+
+Two simple remedies are common. \emph{Threshold rejection} drops a frame whose anomaly score exceeds a fixed limit; it is brittle near the limit, cannot express partial confidence, and, as we show, can lock itself into rejecting a sensor whose readings only look anomalous because the map is still empty. \emph{Static down-weighting} lowers all updates permanently and therefore helps only when a fault is always present.
+
+This paper studies a third option: estimate, online and per sensor, how trustworthy each sensor currently is, and let that trust scale its contribution to the map. We build the full loop (prediction from the map, residual features, a two-state hidden Markov trust filter, trust-weighted fusion, and an energy-aware next-best-view (NBV) planner) and evaluate it in a way that a reviewer can check: on public real UAV data with independent laser-scan ground truth, against five baselines including an oracle, across eight fault types at three severities, with paired, multiplicity-corrected statistics.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item A reliability-adaptive mapping pipeline that needs no fault labels: map-predicted observations, robust (median/MAD) residual features, a per-sensor two-state Bayesian trust filter with a bounded likelihood ratio, and trust-weighted log-odds fusion (Sec.~\ref{sec:method}).
+\item The identification of a failure mode of weighted occupancy fusion, \emph{phantom surfaces from accumulated low-weight evidence}, and a fix that applies to every method: a minimum-evidence occupancy cut-off chosen jointly with the weight floor on calibration data, plus a map-overlap check that prevents rejection lock-in (Sec.~\ref{sec:evidence}).
+\item An open-loop evaluation on real EuRoC MAV flights~\cite{burri2016euroc} with laser-scan ground truth, 34 conditions and 20 paired runs per condition, with a simulation severity sweep and a closed-loop study with an energy-aware NBV planner (Secs.~\ref{sec:setup}--\ref{sec:results}).
+\item A frank account of what does not work: sparse returns are detected but not harmful, false alarms are frequent on one hard flight, and low trust reduces exploration in closed loop (Sec.~\ref{sec:discussion}).
+\end{enumerate}
+
+%=====================================================================
+\section{Related Work}
+%=====================================================================
+\textbf{Probabilistic occupancy mapping.} Occupancy grids~\cite{elfes1989occupancy,thrun2005probabilistic} store per-voxel log-odds that are updated additively by an inverse sensor model; OctoMap~\cite{hornung2013octomap} adds clamping and octree storage. We adopt its update constants and clamping, and add a per-frame weight and an evidence cut-off. Ray traversal uses the algorithm of Amanatides and Woo~\cite{amanatides1987fast}.
+
+\textbf{Robustness to degraded sensing.} Degeneracy-aware estimation~\cite{zhang2016degeneracy} and complementary multi-modal fusion~\cite{khattak2020complementary} make state estimation robust when one modality loses information. In learned perception, MetaBEV~\cite{ge2023metabev} and ReliFusion~\cite{sadeghian2025relifusion} estimate modality reliability to keep 3D detection working under sensor failure. Residual-based fault detection is mature~\cite{chandola2009anomaly}; our goal is not a new detector but an evaluated, end-to-end use of detector output inside a map and a planner, with ground truth on real UAV data.
+
+\textbf{Next-best-view and exploration planning.} NBV planning~\cite{connolly1985nbv} selects views that maximise expected information gain~\cite{isler2016information,delmerico2018comparison}; receding-horizon NBV~\cite{bircher2016receding} discounts gain by travel cost, and hybrid local/global planners~\cite{selin2019efficient} avoid local dead-ends. Frontier exploration~\cite{yamauchi1997frontier} is a standard baseline. Recent neural-field planners use Fisher information for view selection~\cite{jiang2024fisherrf}. These planners assume that the map they plan on is built from healthy sensors; we study what happens when it is not.
+
+%=====================================================================
+\section{Method}\label{sec:method}
+%=====================================================================
+Fig.~\ref{fig:pipeline} shows one cycle, executed for every camera frame.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\scriptsize, text width=2.1cm, minimum height=0.95cm},
+  hl/.style={box, very thick, fill=blue!8},
+  arr/.style={-{Latex[length=1.6mm]}, thick},
+  lbl/.style={font=\tiny, align=center}]
+\node[box] (sens) at (0,0) {Sensors\\depth, image, pose};
+\node[box] (res) at (2.85,0) {Residual\\features};
+\node[hl] (trust) at (5.7,0) {Trust filter\\(2-state HMM)};
+\node[box] (pred) at (0,-1.75) {Predicted\\observation};
+\node[box] (map) at (2.85,-1.75) {Occupancy map\\occupied iff $L>\tau$};
+\node[box] (w) at (5.7,-1.75) {Fusion weight\\$w_{\min}+(1{-}w_{\min})\,b$};
+\node[box] (plan) at (2.85,-3.5) {Energy-aware\\NBV planner};
+\draw[arr] (sens) -- (res);
+\draw[arr] (res) -- (trust);
+\draw[arr] (trust) -- (w);
+\draw[arr] (w) -- (map);
+\draw[arr] (map) -- (pred);
+\draw[arr] (pred.north east) -- node[lbl, right, pos=0.35]{compare} (res.south west);
+\draw[arr] (map) -- (plan);
+\draw[arr] (plan.west) -- node[lbl, below]{next view (sim.\ only)} (-1.45,-3.5) |- (sens.west);
+\end{tikzpicture}
+\caption{Reliability-adaptive loop. The map predicts what each sensor should observe; the residual drives a per-sensor trust filter whose output scales the frame's map update. On real data the recorded path is replayed (open loop); in simulation the NBV planner closes the loop.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Weighted log-odds occupancy mapping}
+The world is divided into voxels with log-odds $L_v$ (initially 0, i.e., $p=0.5$). A range ray updates the voxels it traverses with $\ell_{\text{miss}}=-0.4$ and its end voxel with $\ell_{\text{hit}}=0.85$, clamped to $[-2.0, 3.5]$ as in OctoMap~\cite{hornung2013octomap}. With fusion weight $w_t^{r}\in[0,1]$ for the range sensor,
+\begin{equation}
+L_v \leftarrow \operatorname{clamp}\!\left(L_v + w_t^{r}\,\ell(z_t, v)\right).
+\end{equation}
+Missing depth (no stereo match, sensor hole) is treated as ``no information'' rather than ``no return'', so holes never carve free space. A colour map stores the running weighted mean intensity of each surface voxel, updated with the image weight $w_t^{c}$.
+
+\subsection{Map-predicted observations and residual features}
+Before a frame is fused, the current map is ray-cast from the reported pose to predict the range image (distance to the first voxel believed occupied; unknown if an unobserved voxel comes first) and, via the colour map, the image. From measured minus predicted values we compute, per frame: for the range sensor the median absolute residual, mean signed residual, fraction of large residuals (more than two voxels), fraction of missing pixels, and fraction of comparable pixels; for the camera the mean absolute colour residual and a no-reference blur metric~\cite{crete2007blur}. Each feature $f$ is standardised with a robust centre and spread learned from clean calibration flights, $z_f=(f-\operatorname{med}_f)/(1.4826\,\operatorname{MAD}_f)$~\cite{rousseeuw1993mad}, and the anomaly score of sensor $s$ is the root mean square of its features' $z$-scores, $a_t^{s}$. A score of about 1 means ``typical of clean data''.
+
+\textbf{Overlap check.} When the camera looks at space the map has not yet observed, almost no rays can be predicted and residuals are meaningless. If the share of predictable rays falls below the 1st percentile observed on clean calibration frames, the range score is set to ``no evidence'' (NaN). This prevents a failure we observed on real data (Sec.~\ref{sec:evidence}).
+
+\subsection{Per-sensor trust filter}
+Each sensor has a hidden state, healthy (H) or degraded (D), and trust $b_t^{s}=P(\text{H}\mid a_{1:t}^{s})$ is maintained by a two-state hidden Markov model~\cite{rabiner1989hmm}. The prediction step uses $P(\text{H}\to\text{H})=0.97$ and $P(\text{D}\to\text{H})=0.05$:
+\begin{equation}
+b_t^{-}=0.97\,b_{t-1}+0.05\,(1-b_{t-1}).
+\end{equation}
+The update uses half-normal likelihoods of the score with widths $\sigma_H=1.5$ and $\sigma_D=6$, and a likelihood ratio $r_t=\mathcal{N}^{+}(a_t;\sigma_D)/\mathcal{N}^{+}(a_t;\sigma_H)$ clipped to $[0.1,10]$:
+\begin{equation}
+b_t=\frac{b_t^{-}}{b_t^{-}+(1-b_t^{-})\,r_t}.
+\end{equation}
+The clip means that one odd frame lowers trust substantially but not to zero; several consistent frames are needed. A score of NaN (dropped frame or failed overlap check) performs only the prediction step. The fusion weight is
+\begin{equation}
+w_t^{s}=w_{\min}+(1-w_{\min})\,b_t^{s},
+\end{equation}
+where the floor $w_{\min}\in\{0,0.1\}$ is tuned (Sec.~\ref{sec:evidence}). A frame is \emph{flagged} for a sensor when $b_t^{s}<0.5$.
+
+\subsection{Minimum-evidence occupancy readout}\label{sec:evidence}
+A voxel is normally declared occupied when $L_v>0$. With weighted fusion this readout has a subtle flaw: a distrusted sensor still contributes $w_{\min}\ell_{\text{hit}}$ per hit, and a handful of such hits on a voxel that the sensor wrongly reports as a surface is enough to exceed 0. On real EuRoC data under moderate range bias, we found about 24{,}000 voxels on a single flight with $0<L_v\le 0.05$, 99\% of which were not in the laser scan. We therefore declare a voxel occupied only if
+\begin{equation}
+L_v>\tau,\qquad \tau\in\{0,\,0.1,\,0.2,\,0.425\},
+\end{equation}
+where 0.425 is half of one full-weight hit. The cut-off is used wherever the map is read as occupied (predicted observations, the planner's safety map, and all metrics) and by \emph{every} method; information gain still uses the full probability. $\tau$ and $w_{\min}$ are chosen jointly as the pair that maximises adaptive trust's mean map IoU on the \emph{calibration} flights over clean and moderate-severity conditions; ties keep the original pair $(0, 0.1)$. Calibration statistics, rejection thresholds and the static weight are then re-fitted at the chosen $\tau$.
+
+\subsection{Energy-aware next-best-view planner}
+In closed-loop simulation the drone chooses each next pose itself. The candidate set contains 392 views (stay, or move 1 or 2\,m in 8 directions at three heights, times 8 headings); a move is safe if every point on it stays at least 0.75\,m from voxels the map believes occupied or has never observed. Each view is scored by
+\begin{equation}
+U=G\cdot\exp(-\lambda E)\cdot\exp(-\mu\,\Delta\psi),
+\end{equation}
+where $G$ is expected entropy reduction over the voxels the view's rays can reach~\cite{isler2016information}, $E$ is the move's energy from momentum theory~\cite{leishman2006principles} (1.5\,kg quadrotor, hover power about 140\,W, plus climb work), and $\Delta\psi$ is the heading and direction change. The planner looks two moves ahead (receding horizon~\cite{bircher2016receding}) and falls back to a global step toward the best reachable viewpoint when no local view gains information~\cite{selin2019efficient}. A flight ends when a 20\,kJ budget is spent. $\lambda=0.001$\,J$^{-1}$ was chosen on separate tuning starts as the largest value that costs no IoU (Table~\ref{tab:planners}).
+
+%=====================================================================
+\section{Experimental Setup}\label{sec:setup}
+%=====================================================================
+\subsection{Datasets}
+\textbf{EuRoC MAV (primary, real UAV data).} The Vicon-room sequences~\cite{burri2016euroc} were recorded on an AscTec Firefly hexacopter with a grayscale stereo pair, 6-DoF motion-capture ground truth, and a Leica laser scan of each room. Depth is obtained by semi-global matching~\cite{hirschmuller2008stereo} on the rectified pair (Fig.~\ref{fig:euroc}); its median error against the laser scan is 7--11\,cm. Calibration and tuning use V1\_01 and V2\_01 (1{,}245 frames); testing uses V1\_02, V1\_03, V2\_02 and V2\_03, two rooms and four independent recordings. We use every 4th frame (5\,Hz), 10\,cm voxels and a 6\,m maximum range. Every test flight is replayed with its ground-truth pose (open loop): no method can influence where the drone flew.
+
+\textbf{TUM RGB-D (secondary).} Freiburg1 handheld Kinect sequences~\cite{sturm2012tum} (desk, desk2 for calibration; xyz, room for testing), 5\,cm voxels and 4\,m range. This is not UAV data and serves only as a second real-sensor check.
+
+\textbf{Simulator.} A $20\times20\times10$\,m scene with a building, ground and three obstacles, 0.5\,m voxels, a ray-cast $32\times24$ range camera (15\,m range) and a $96\times72$ colour camera. Real data are processed at the same image resolutions, through the same code; a unit test verifies that replaying simulator frames through the real-data path reproduces the simulator's features, weights and map bit for bit.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{real_euroc_frames.png}
+\caption{EuRoC V1\_01: rectified images (top), stereo depth (middle; orange = no match) and the room's laser scan rendered from the ground-truth pose (bottom). The laser scan provides map ground truth that is independent of the camera.}
+\label{fig:euroc}
+\end{figure}
+
+\subsection{Faults}
+Eight faults are injected at three severities (Table~\ref{tab:faults}) and switched on partway through each flight. Colour faults (blur, low light, overexposure) change only the colour map; the other five change the occupancy map. On real data we additionally run a \emph{scale-matched} set for the three geometric faults, sized to have the same effect relative to scene depth as in the simulator (range bias 0.12/0.36/0.72\,m; pose drift 0.006/0.017/0.031\,m per step; time offset 3/8/17 steps). This gives $1+24+9=34$ conditions.
+
+\begin{table}[t]
+\centering
+\caption{Injected faults (mild / moderate / severe).}
+\label{tab:faults}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Fault & Parameter & Levels \\
+\midrule
+Blur & Gaussian $\sigma$ (px) & 1.0 / 2.0 / 3.5 \\
+Low light & gain, noise std & 0.5,0.01 / 0.3,0.02 / 0.15,0.04 \\
+Overexposure & gain (clipped) & 1.5 / 2.5 / 4.0 \\
+Range bias & added range (m) & 0.25 / 0.75 / 1.5 \\
+Sparse returns & missing share & 0.25 / 0.5 / 0.8 \\
+Dropped frames & drop probability & 0.2 / 0.4 / 0.7 \\
+Pose drift & random-walk std (m/step) & 0.03 / 0.08 / 0.15 \\
+Time offset & delay (frames) & 1 / 3 / 6 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Methods compared}
+All methods share the same map, features and calibration; only the weighting differs.
+(1)~\emph{Equal weight}: $w=1$.
+(2)~\emph{Threshold rejection}: $w=0$ if $a_t^s$ exceeds the 99th percentile of clean calibration scores, else 1.
+(3)~\emph{Static weight}: a constant in $\{0.25,0.5,0.75,1\}$ tuned on calibration data.
+(4)~\emph{Adaptive trust} (ours).
+(5)~\emph{Adaptive, no smoothing}: the trust filter without memory (every frame starts from the stationary prior), an ablation of the temporal model.
+(6)~\emph{Oracle}: told which sensors the active fault affects and when it starts; it gives them weight $w_{\min}$. It is not achievable and serves as a reference.
+
+\subsection{Metrics and statistics}
+\textbf{Map quality.} On EuRoC the primary metric is \emph{laser-scan IoU}: believed-occupied voxels versus voxels containing laser-scan points, restricted to the space a clean full-rate replay of that flight observes. We also report \emph{reference-map IoU} against a map built from all clean frames at 20\,Hz (an internal reference, not ground truth), and precision/recall within one voxel. For colour faults the primary metric is the held-out-view brightness error: the map's predicted image at 24 frames no run uses, against the real clean image. In simulation, IoU is against the exact scene.
+
+\textbf{Detection.} Frame-level alerts (trust $<0.5$ or rejection) are scored by F1 and AUROC; negatives are clean runs after a warm-up and pre-fault frames. We report the false-alarm rate on clean test flights and the median delay to the first correct flag.
+
+\textbf{Statistics.} On EuRoC each degraded condition has 5 replicates per flight (fault seed $j$ and switch-on at 40--60\% of the flight), giving 20 runs per method, paired across methods. We report mean $\pm$ standard deviation, paired mean differences with 95\% bootstrap intervals~\cite{efron1993bootstrap}, and Wilcoxon signed-rank tests~\cite{wilcoxon1945individual} with Holm correction~\cite{holm1979simple} over all 165 adaptive-versus-baseline comparisons. Because replicates of a flight share a recording, we also report whether all four flights agree in sign.
+
+\textbf{Tuning protocol.} Every tuned quantity (calibration statistics, overlap threshold, rejection thresholds, static weight, $\tau$, $w_{\min}$, $\lambda$, $\mu$) is chosen on calibration flights or tuning starts only, never on test data.
+
+%=====================================================================
+\section{Results}\label{sec:results}
+%=====================================================================
+\subsection{Choice of evidence cut-off and weight floor}
+Table~\ref{tab:tuning} lists adaptive trust's mean IoU on the calibration data for each candidate pair. On EuRoC, $\tau=0.1$ with $w_{\min}=0$ was chosen; in the pre-planned simulation the cut-off brought no gain ($\tau=0$ was best; simulated depth is exact, so there are no stray low-weight hits). In closed loop, $w_{\min}$ was re-tuned on the closed-loop tuning starts because a zero weight also removes the planner's incentive to move (Sec.~\ref{sec:closed}); $w_{\min}=0.1$ was chosen (IoU 0.555 vs.\ 0.535; path 60\,m vs.\ 50\,m).
+
+\begin{table}[t]
+\centering
+\caption{Joint choice of evidence cut-off $\tau$ and weight floor $w_{\min}$ on calibration data only: adaptive trust's mean IoU over clean and moderate faults. Bold = chosen.}
+\label{tab:tuning}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & $\tau=0$ & $0.1$ & $0.2$ & $0.425$ \\
+\midrule
+EuRoC, $w_{\min}=0.1$ & 0.185 & 0.192 & 0.190 & 0.187 \\
+EuRoC, $w_{\min}=0$ & 0.190 & \textbf{0.200} & 0.198 & 0.195 \\
+Simulation, $w_{\min}=0.1$ & 0.621 & 0.609 & 0.599 & 0.582 \\
+Simulation, $w_{\min}=0$ & \textbf{0.624} & 0.604 & 0.597 & 0.584 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Is the shared cut-off fair to the baselines?} We re-read every finished EuRoC map at each cut-off (readout only). Averaged over clean and geometric conditions, threshold rejection is best at $\tau=0$ with 0.159 laser-scan IoU, still below adaptive trust at its chosen $\tau=0.1$ (0.167); equal and static weighting are best at $\tau=0$ (0.109, 0.111) and the oracle at $\tau=0$ (0.185). Thus no baseline would overtake adaptive trust with its own preferred cut-off. Conversely, adaptive trust read at $\tau=0$ scores 0.150: the cut-off is essential to its advantage.
+
+\subsection{Real UAV flights (EuRoC)}
+Table~\ref{tab:euroc} gives laser-scan IoU at moderate severity and Fig.~\ref{fig:sweep} all severities. Absolute IoU is low for every method (0.18--0.19 on clean flights) because stereo depth error is comparable to the 10\,cm voxel size; within one voxel, clean precision is 0.56--0.59 and recall 0.68--0.69 for all methods. Comparisons between methods on the same flights are the quantity of interest.
+
+\begin{table*}[t]
+\centering
+\caption{EuRoC laser-scan IoU at moderate severity, mean $\pm$ std over 4 test flights $\times$ 5 replicates (clean: 4 runs). Best non-oracle method in bold.}
+\label{tab:euroc}
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & Equal weight & Threshold rejection & Static weight & \textbf{Adaptive trust} & Adaptive, no smoothing & Oracle \\
+\midrule
+Clean & 0.184$\pm$0.055 & 0.187$\pm$0.053 & 0.183$\pm$0.056 & 0.186$\pm$0.055 & 0.187$\pm$0.053 & 0.184$\pm$0.055 \\
+Range bias & 0.024$\pm$0.015 & 0.142$\pm$0.072 & 0.027$\pm$0.016 & \textbf{0.159$\pm$0.062} & 0.081$\pm$0.039 & 0.178$\pm$0.053 \\
+Pose drift & 0.089$\pm$0.029 & 0.148$\pm$0.046 & 0.092$\pm$0.030 & \textbf{0.162$\pm$0.056} & 0.127$\pm$0.040 & 0.178$\pm$0.053 \\
+Time offset & 0.078$\pm$0.029 & 0.146$\pm$0.046 & 0.081$\pm$0.031 & \textbf{0.164$\pm$0.056} & 0.125$\pm$0.041 & 0.178$\pm$0.053 \\
+Sparse returns & 0.186$\pm$0.054 & \textbf{0.190$\pm$0.052} & 0.185$\pm$0.054 & 0.182$\pm$0.053 & 0.188$\pm$0.054 & 0.178$\pm$0.053 \\
+Dropped frames & 0.188$\pm$0.056 & \textbf{0.191$\pm$0.054} & 0.188$\pm$0.056 & 0.190$\pm$0.056 & \textbf{0.191$\pm$0.053} & 0.188$\pm$0.056 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{euroc_eval_sweep.png}
+\caption{EuRoC, all severities. Dot = mean of 20 paired runs, bar = 1 std; dotted line = clean equal weight. Colour faults are scored by held-out-view brightness error (lower is better), the others by laser-scan IoU (higher is better). Row 3: scale-matched geometric faults.}
+\label{fig:sweep}
+\end{figure*}
+
+\textbf{Geometric faults.} Under range bias, pose drift and time offset, adaptive trust has the highest IoU of all non-oracle methods at every severity (Fig.~\ref{fig:sweep}). Table~\ref{tab:paired} gives the paired differences. Against equal weighting the gains are large ($+0.05$ to $+0.14$, all $p<0.01$). Against threshold rejection they are small but consistent: $+0.012$ to $+0.018$ at the moderate and severe levels and $+0.081$ at mild range bias, where rejection misses many faulty frames. All four flights agree in sign for range bias; for pose drift and time offset the hardest flight, V2\_03, is slightly negative (down to $-0.009$). The gap to the oracle shrinks to about 0.015--0.02.
+
+\begin{table}[t]
+\centering
+\caption{EuRoC paired differences in laser-scan IoU, adaptive trust minus baseline, mean [95\% bootstrap CI]. $^{*}p<0.05$, $^{**}p<0.01$, Wilcoxon, Holm-corrected over 165 tests.}
+\label{tab:paired}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Condition & vs.\ threshold rejection & vs.\ equal weight \\
+\midrule
+Range bias, mild & $+0.081$ [$+0.065$, $+0.097$]$^{**}$ & $+0.099$ [$+0.082$, $+0.115$]$^{**}$ \\
+Range bias, moderate & $+0.017$ [$+0.010$, $+0.024$]$^{*}$ & $+0.135$ [$+0.112$, $+0.157$]$^{**}$ \\
+Range bias, severe & $+0.018$ [$+0.011$, $+0.027$]$^{*}$ & $+0.138$ [$+0.113$, $+0.161$]$^{**}$ \\
+Pose drift, mild & $+0.021$ [$+0.013$, $+0.030$]$^{*}$ & $+0.061$ [$+0.048$, $+0.073$]$^{**}$ \\
+Pose drift, moderate & $+0.014$ [$+0.008$, $+0.019$]$^{*}$ & $+0.073$ [$+0.057$, $+0.088$]$^{**}$ \\
+Pose drift, severe & $+0.016$ [$+0.011$, $+0.021$]$^{**}$ & $+0.067$ [$+0.052$, $+0.081$]$^{**}$ \\
+Time offset, mild & $+0.016$ [$+0.008$, $+0.024$]$^{*}$ & $+0.046$ [$+0.036$, $+0.055$]$^{**}$ \\
+Time offset, moderate & $+0.018$ [$+0.012$, $+0.024$]$^{*}$ & $+0.086$ [$+0.072$, $+0.100$]$^{**}$ \\
+Time offset, severe & $+0.012$ [$+0.007$, $+0.017$]$^{**}$ & $+0.099$ [$+0.082$, $+0.115$]$^{**}$ \\
+Sparse returns, moderate & $-0.008$ [$-0.016$, $-0.001$] & $-0.004$ [$-0.011$, $+0.004$] \\
+Dropped frames, moderate & $-0.001$ [$-0.002$, $+0.001$] & $+0.002$ [$+0.001$, $+0.003$]$^{**}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Other faults.} Sparse returns and dropped frames leave all methods within 0.01 of one another. For colour faults, adaptive trust reduces the held-out brightness error relative to equal weighting (e.g., by $0.049$ under moderate low light and $0.073$ under moderate overexposure, $p<0.01$) but threshold rejection, which discards the frames entirely, is better still ($0.020$ lower error than adaptive in both cases). Across all 165 comparisons, 128 are significant after Holm correction and 114 agree in sign on all four flights.
+
+\textbf{Temporal smoothing.} Removing the filter's memory roughly halves the benefit under geometric faults (e.g., 0.081 vs.\ 0.159 at moderate range bias): without memory, trust cannot fall below about 0.14 and recovers after a single normal-looking frame (Fig.~\ref{fig:trust}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{euroc_eval_trust.png}
+\caption{Trust over time on EuRoC V1\_02 with (blue) and without (pink) temporal smoothing. Dashed = fault switch-on; dotted = alert level 0.5. With smoothing, trust falls within a fraction of a second of the fault and stays low; without it, trust oscillates.}
+\label{fig:trust}
+\end{figure*}
+
+\textbf{Detection.} Table~\ref{tab:detection} summarises frame-level detection. At moderate severity adaptive trust ranks faulty frames better than thresholding (higher AUROC for every fault) and never misses a faulty sensor in a run, with a median delay of 0.2\,s. Its F1 is lower for several faults, and its false-alarm rate on clean test flights is 41.0\% versus 21.8\% for rejection, driven by V2\_03 (85.1\%), whose poorer stereo depth does not match the statistics learned on the easy calibration flights.
+
+\begin{table}[t]
+\centering
+\caption{EuRoC frame-level detection, moderate severity: AUROC / F1. False alarms = share of clean test-flight frames flagged.}
+\label{tab:detection}
+\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Fault & Threshold rejection & Adaptive trust \\
+\midrule
+Blur & 0.89 / 0.87 & 0.98 / 0.78 \\
+Low light & 0.81 / 0.79 & 0.87 / 0.73 \\
+Overexposure & 0.83 / 0.81 & 0.90 / 0.75 \\
+Range bias & 0.85 / 0.83 & 0.95 / 0.77 \\
+Sparse returns & 0.57 / 0.44 & 0.87 / 0.77 \\
+Pose drift & 0.80 / 0.78 & 0.90 / 0.76 \\
+Time offset & 0.84 / 0.82 & 0.92 / 0.76 \\
+\midrule
+False alarms, clean (all / V2\_03) & 21.8\% / 47.5\% & 41.0\% / 85.1\% \\
+Runs with fault never flagged & 0 of 140 & 0 of 140 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{TUM RGB-D (handheld, secondary)}
+\pending{Results of the TUM re-run with the same protocol (cut-off and floor tuned on desk/desk2) to be inserted here. A single-replicate check on xyz under moderate range bias gave reference-map IoU 0.150 (equal), 0.371 (rejection) and 0.398 (adaptive).}
+
+\subsection{Simulation: pre-planned flights}
+Table~\ref{tab:simA} shows final IoU on 20 held-out flights (96 steps, fault from step 48). The pattern matches the real data: adaptive trust beats threshold rejection under moderate range bias ($+0.073$, $p<0.01$) and pose drift ($+0.030$, $p<0.01$), and equal weighting under time offset ($+0.133$, $p<0.01$). It loses to equal weighting under sparse returns ($-0.032$, $p<0.01$) and slightly on clean flights ($-0.004$). Detection is markedly better than thresholding for faults that move the score only modestly (moderate low light: F1 0.87 vs.\ 0.02; pose drift: AUROC 0.87 vs.\ 0.66), at 11.1\% versus 1.4\% false alarms on clean flights. In simulation the oracle, which removes the faulty sensor entirely, is not an upper bound: a range reading with a 0.75\,m bias still carries useful structure in a 0.5\,m-voxel world, which adaptive trust partly retains.
+
+\begin{table}[t]
+\centering
+\caption{Simulation, pre-planned flights: final IoU at moderate severity (mean over 20 held-out flights). EW = equal, TR = threshold rejection, SW = static, AT = adaptive trust, NS = no smoothing, OR = oracle.}
+\label{tab:simA}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Condition & EW & TR & SW & \textbf{AT} & NS & OR \\
+\midrule
+Clean & 0.608 & 0.608 & 0.607 & 0.604 & 0.602 & 0.608 \\
+Range bias & 0.423 & 0.536 & 0.481 & \textbf{0.609} & 0.594 & 0.532 \\
+Pose drift & 0.478 & 0.530 & 0.547 & \textbf{0.560} & \textbf{0.560} & 0.532 \\
+Time offset & 0.378 & 0.491 & 0.406 & \textbf{0.511} & 0.485 & 0.532 \\
+Sparse returns & \textbf{0.592} & 0.531 & 0.591 & 0.560 & 0.570 & 0.532 \\
+Dropped frames & \textbf{0.599} & \textbf{0.599} & 0.598 & 0.595 & 0.592 & 0.599 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Simulation: energy-aware planning}
+With clean sensors (Table~\ref{tab:planners}, Fig.~\ref{fig:energy}), the NBV planner reaches 0.689 IoU and 90\% coverage in 20\,kJ, against 0.557 for map-safe random moves, 0.519 for a pre-planned orbit (which uses privileged knowledge of the scene) and 0.392 for frontier exploration. The energy weight costs nothing up to $\lambda=0.001$; above that, IoU drops (0.621 at $\lambda=0.002$), because hover power dominates and candidate moves differ in energy by only about a factor of four.
+
+\begin{table}[t]
+\centering
+\caption{Planners with clean sensors, 5 held-out starts, 20\,kJ budget. Upper block: energy weight $\lambda$ on tuning starts.}
+\label{tab:planners}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & IoU 10\,kJ & IoU 20\,kJ & Coverage 20\,kJ \\
+\midrule
+NBV, $\lambda=0$ & 0.581 & 0.697 & -- \\
+NBV, $\lambda=0.0005$ & 0.578 & 0.694 & -- \\
+NBV, $\lambda=0.001$ (chosen) & 0.571 & 0.690 & -- \\
+NBV, $\lambda=0.002$ & 0.473 & 0.621 & -- \\
+\midrule
+Orbit (pre-planned) & 0.519 & 0.519 & 0.748 \\
+Random (map-safe) & 0.441 & 0.557 & 0.733 \\
+Frontier & 0.346 & 0.392 & 0.629 \\
+\textbf{NBV} & \textbf{0.565} & \textbf{0.689} & \textbf{0.904} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig12_map_quality_vs_energy.png}
+\caption{Map IoU and coverage against energy spent, clean sensors, simulation.}
+\label{fig:energy}
+\end{figure}
+
+\subsection{Simulation: closed loop under faults}\label{sec:closed}
+Table~\ref{tab:closed} and Fig.~\ref{fig:closed} report 16 held-out starts with a moderate fault from step 20. Adaptive trust improves final IoU over equal weighting under range bias ($+0.095$) and time offset ($+0.150$, both $p<0.01$), cuts phantom voxels (pose drift 218$\to$81; time offset 59$\to$9) and halves collisions under time offset (6$\to$3). Temporal smoothing again matters ($+0.068$ under range bias, $+0.067$ under pose drift, $p<0.01$). Under sparse returns, adaptive trust loses $0.103$ IoU: the depth sensor is distrusted although its remaining returns are correct, each frame teaches the map less, the expected information gain of moving falls, and the drone flies 47\,m instead of 85\,m. With $w_{\min}=0$ this exploration penalty was worse ($-0.174$ IoU, 31\,m), which is why the floor is tuned in closed loop.
+
+A smoothness penalty on turning ($\mu=1.0$\,rad$^{-1}$, the smallest value that halves heading change on the tuning starts) reduces heading change from 45 to 16$^\circ$ per step on clean flights but lowers IoU in every condition ($-0.06$ to $-0.20$, $p<0.01$) without a significant gain in clearance; we report it as a negative result.
+
+\begin{table}[t]
+\centering
+\caption{Closed loop, 16 held-out starts, 20\,kJ: final IoU (path length). Diff = adaptive minus equal; $^{**}p<0.01$ (Holm over 24 tests).}
+\label{tab:closed}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Condition & NBV + equal & NBV + adaptive & Diff \\
+\midrule
+Clean & 0.677 (84\,m) & 0.673 (82\,m) & $-0.004$ \\
+Range bias & 0.382 (84\,m) & 0.477 (48\,m) & $+0.095^{**}$ \\
+Time offset & 0.377 (64\,m) & 0.527 (54\,m) & $+0.150^{**}$ \\
+Pose drift & 0.553 (86\,m) & 0.585 (66\,m) & $+0.031$ \\
+Dropped frames & 0.654 (76\,m) & 0.654 (73\,m) & $0.000$ \\
+Sparse returns & 0.655 (85\,m) & 0.552 (47\,m) & $-0.103^{**}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig17_closed_loop_ablation.png}
+\caption{Closed-loop ablation, moderate faults from step 20. Left: final IoU; middle: closest true distance to any object (dashed = required 0.75\,m margin); right: heading change per step. Dot = mean of 16 starts, line = min to max.}
+\label{fig:closed}
+\end{figure*}
+
+%=====================================================================
+\section{Discussion and Limitations}\label{sec:discussion}
+%=====================================================================
+\textbf{What the evidence supports.} Per-sensor, temporally smoothed trust improves maps under faults that corrupt geometry (range bias, pose drift, time offset), on real UAV data and in simulation, in open and closed loop. On real data the improvement over the strongest practical baseline is modest (about 0.015--0.025 laser-scan IoU at moderate and severe levels), while the improvement over equal weighting is large. The minimum-evidence readout is a necessary part of the method: without it, low-weight fusion does not stop phantom surfaces.
+
+\textbf{Unusual is not wrong.} Sparse returns change the residual statistics, so the filter flags them correctly, but the remaining points are accurate and down-weighting only slows mapping. Separating ``fewer measurements'' from ``wrong measurements'' (e.g., by excluding missing-pixel features from the trust update and using them only to adjust expected information gain) is the most direct improvement.
+
+\textbf{False alarms and calibration transfer.} The calibration learned on the two easiest flights does not transfer to V2\_03, where adaptive trust flags 85\% of clean frames. Online or per-environment recalibration, or calibration features normalised by stereo texture, are natural remedies. False alarms cost clean-map quality against the reference map (0.351 vs.\ 0.389 for equal weight).
+
+\textbf{Planner coupling.} Low trust lowers expected information gain, so the planner explores less; a weight floor mitigates this. A planner that distinguishes ``uncertain because unobserved'' from ``uncertain because the sensor is distrusted'' remains open. An earlier trust-aware variant that also widened the safety margin as trust fell did not help.
+
+\textbf{Threats to validity.} (i) The real-data evaluation is open loop; closed-loop results are simulation-only. (ii) Faults are injected synthetically into real recordings, which controls their timing and severity but may not capture every property of natural faults. (iii) The five replicates of a flight share one recording, so the Wilcoxon $p$-values overstate the evidence; we therefore report per-flight sign agreement. (iv) The minimum-evidence cut-off was introduced after an earlier evaluation round revealed phantom surfaces; its value was then chosen on calibration flights only, the same rule was applied to every method, and the readout analysis shows that no baseline is disadvantaged by it. (v) Absolute laser-scan IoU is limited by stereo depth accuracy; conclusions rest on paired comparisons. (vi) TUM is handheld, not UAV, data.
+
+%=====================================================================
+\section{Conclusion and Future Work}
+%=====================================================================
+We presented and evaluated a reliability-adaptive occupancy mapping and energy-aware NBV pipeline for UAVs. Using map-predicted residuals and a two-state trust filter, together with a minimum-evidence occupancy readout and a map-overlap check, it yields the best maps of all non-oracle methods under geometric faults on real EuRoC flights and improves closed-loop exploration under range bias and time offset in simulation, while being honest about its costs under sparse returns and false alarms.
+
+Future work: (1) separate missing-data faults from wrong-data faults in the trust update; (2) online recalibration to reduce false alarms on new environments; (3) closed-loop evaluation in photorealistic software-in-the-loop simulation (e.g., PX4 with Gazebo) using the EuRoC-calibrated pipeline; (4) on-board timing on an embedded computer (Jetson Nano), since planning currently takes a median of 0.5\,s per step on a desktop core; (5) flight tests with naturally occurring faults; and (6) extending trust to learned map representations.
+
+\section*{Reproducibility}
+All experiments run from a single code base with fixed seeds; every result table is regenerated from cached runs by one command per experiment, and archived outputs of earlier evaluation rounds are retained.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
