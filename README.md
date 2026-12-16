@@ -1,5 +1,7 @@
 # Online Reliability-Adaptive UAV Perception and Mapping
 
+**Final report:** [`paper/main.pdf`](paper/main.pdf) &nbsp;|&nbsp; **Slides:** [`Sana_Altaf_Final_Presentation.pptx`](Sana_Altaf_Final_Presentation.pptx)
+
 ## Team Members
 
 - Sana Altaf - project developer and repository maintainer
@@ -10,11 +12,11 @@
 
 ## Abstract
 
-Autonomous UAVs increasingly rely on multiple perception sources for mapping, navigation, and inspection, but real deployments can expose cameras and range sensors to blur, lighting changes, occlusion, packet loss, calibration errors, and other degradations. This project will implement an online reliability-adaptive perception and planning system that monitors agreement between expected and observed sensor measurements, maintains a structured occupancy representation, and modifies sensor fusion and motion planning when sensing quality changes. The initial implementation will use simulation and PX4 software-in-the-loop testing with RGB and depth or LiDAR-like observations, followed by Jetson Nano timing measurements and a small-drone demonstration if the available platform supports the required interfaces. The system will be evaluated against fixed-weight fusion, threshold-based sensor rejection, and geometry-only planning using mapping quality, failure response, path efficiency, safety, and computation metrics. The semester project emphasizes reproducible system integration, while its extended research direction will support a more rigorous journal study.
+Small UAVs build occupancy maps from depth and colour cameras whose data can silently degrade (depth offsets, missing returns, dropped frames, pose drift, timing errors, blur). Standard mapping trusts every frame, so one faulty sensor fills the map with phantom obstacles. This project builds a reliability-adaptive mapping and planning pipeline: the map predicts each sensor's next observation, robust residual features feed a per-sensor two-state Bayesian trust filter, and trust scales each frame's contribution to a log-odds occupancy grid. Low-weight fusion alone is not enough (many low-weight hits from a distrusted sensor still create surfaces), so a minimum-evidence cut-off and a map-overlap check, tuned only on calibration data, are added. On real EuRoC MAV flights (4 held-out flights, 34 fault conditions, laser-scan ground truth) the method has the highest IoU of all non-oracle methods under range bias, pose drift and time offset; in closed-loop simulation with an energy-aware next-best-view planner it beats equal weighting and threshold rejection under range bias. It is worse than threshold rejection on handheld TUM RGB-D data, wrongly penalises sparse returns, and explores less under low trust. Full results and limitations are in the paper.
 
 ## Reproducing the Paper (one command)
 
-Paper: [`paper/main.pdf`](paper/main.pdf) (8 pages). Demo video: `results/demo_video_v2/demo.mp4` (1:40).
+Paper: [`paper/main.pdf`](paper/main.pdf) (8 pages). Demo clip: `results/demo_video_v2/demo.mp4` (1:40).
 
 ```bash
 python -m pip install -r requirements.txt   # exact versions used (Python 3.13)
@@ -63,7 +65,7 @@ before any held-out run. The nine main comparisons were fixed in advance in
 - [AI Novelty and Feasibility Audit](novelty_feasibility_audit.md)
 - Private Canvas proposal containing the full technical plan
 
-## Available Devices and Maintainers
+## Available Devices (planned at proposal stage; not used for the final results, see the paper's Future Work)
 
 | Device or resource | Planned role | Maintainer/status |
 |---|---|---|
